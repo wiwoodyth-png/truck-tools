@@ -1,0 +1,50 @@
+[
+ {
+  "id": "2026-12-16-k1-ram-clock-storage",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== meminfo'; head -8 /proc/meminfo; echo '== iomem'; grep -i 'System RAM' /proc/iomem 2>&1; echo '== cmdline'; cat /proc/cmdline 2>&1; echo '== lmk'; cat /sys/module/lowmemorykiller/parameters/minfree 2>&1; dumpsys meminfo 2>&1 | grep -E 'Total RAM|Free RAM|Used RAM|Lost RAM|ZRAM'; echo '== clock'; date; date -u; getprop persist.sys.timezone; settings get global auto_time; settings get global auto_time_zone; echo '== uptime'; uptime; echo '== cpu'; grep -E 'Hardware|processor|model name' /proc/cpuinfo; cat /sys/devices/system/cpu/online; echo '== storage'; df -h 2>&1",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-k2-apps-drm-webview",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== versions'; for p in com.android.vending com.google.android.gms com.android.chrome com.google.android.webview com.android.webview com.google.android.youtube com.google.android.apps.maps com.syu.carlink com.syu.ms com.syu.eq com.syu.bt; do echo \"$p: $(dumpsys package $p | grep -m1 versionName) $(dumpsys package $p | grep -m1 userId=)\"; done; echo '== webview'; dumpsys webviewupdate 2>&1 | head -25; echo '== drm'; ls -la /vendor/lib/mediadrm /system/lib/mediadrm /vendor/lib/libwvhidl.so /system/vendor/lib/libwvdrmengine.so 2>&1; dumpsys media.drm 2>&1 | head -30; getprop | grep -i -E 'drm|widevine|gms|clientid|fingerprint|security_patch|first_api|abilist'; echo '== features'; pm list features 2>&1 | grep -i -E 'leanback|touchscreen|automotive|telephony|bluetooth|wifi|gps|opengl' ; echo '== installer state'; settings get secure install_non_market_apps; pm list packages -3",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-k3-carplay-state",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== services'; getprop | grep -i -E 'carplay|carlink|init.svc|sys.usb|UsbHd'; echo '== processes'; ps -A 2>&1 | grep -i -E 'carplay|carlink|syu' ; echo '== node'; ls -la /dev/carlink_iap 2>&1; echo '== usb devices'; for d in /sys/bus/usb/devices/*; do [ -f $d/idVendor ] && echo \"$(basename $d) $(cat $d/idVendor):$(cat $d/idProduct) $(cat $d/manufacturer 2>/dev/null) $(cat $d/product 2>/dev/null) speed=$(cat $d/speed 2>/dev/null)\"; done; echo '== usb controller'; ls /sys/class/udc 2>&1; cat /sys/class/udc/*/state 2>&1; echo '== heartbeat lines in log'; logcat -d 2>/dev/null | grep -c lscarplay_wait_disconnect; echo '== front activity'; dumpsys activity activities | grep -E 'mResumedActivity|mFocusedActivity'; echo '== carplay log tail'; logcat -d -v time 2>/dev/null | grep -i -E 'carplay|carlink|iap|musb|usb.*(reset|disconnect|connect)' | tail -n 250",
+   "seconds": 90
+  }
+ },
+ {
+  "id": "2026-12-16-k4-updater-rescue-health",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== rescue'; dumpsys package com.woody.trucktools.rescue | grep -E 'versionName|userId=|stopped=|firstInstallTime|lastUpdateTime'; settings get global trucktools_rescue_stuck_min; echo '== alarms'; dumpsys alarm | grep -B1 -A4 -i trucktools | head -80; echo '== our app'; dumpsys package com.woody.trucktools | grep -E 'versionName|userId=|stopped=|lastUpdateTime'; dumpsys meminfo com.woody.trucktools 2>&1 | grep -E 'TOTAL|Java Heap|Native Heap' | head -4; echo '== home'; cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN | grep -E 'name=' | head -2; echo '== our crashes in log'; logcat -d -v time 2>/dev/null | grep -A6 'FATAL EXCEPTION' | grep -B1 -A6 -i woody | tail -40",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-k5-bluetooth-sound",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== bluetooth'; dumpsys bluetooth_manager 2>&1 | head -60; settings get global bluetooth_on; getprop | grep -i -E 'bluetooth|sys.fyt'; echo '== telecom'; dumpsys telecom 2>&1 | grep -i -E 'callstate|mCallAudio|PhoneAccount' | head -20; echo '== audio'; dumpsys audio 2>&1 | grep -E 'STREAM_|Current:|mMode|Devices:' | head -60; echo '== eq and sound apps'; pm list packages | grep -i -E 'eq|sound|audio|dsp|amp'; ls -la /data/data/com.syu.eq/shared_prefs 2>&1; cat /data/data/com.syu.eq/shared_prefs/*.xml 2>&1 | head -120",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-k6-boot-logo-and-partitions",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== partitions'; cat /proc/partitions; ls -la /dev/block/by-name 2>&1; ls -la /dev/block/platform/*/by-name 2>&1; ls -la /dev/block/platform/*/*/by-name 2>&1; echo '== mounts'; grep -E ' /system| /vendor| /oem| /data| /cache' /proc/mounts; echo '== boot media'; ls -la /system/media /oem /oem/media /vendor/media /data/local 2>&1 | head -60; find /system /vendor /oem -iname '*bootanim*' -o -iname '*logo*' 2>/dev/null | head -30; getprop | grep -i -E 'logo|bootanim|verifiedboot|flash.locked'",
+   "seconds": 60
+  }
+ }
+]
