@@ -193,6 +193,14 @@
       "args": {
         "seconds": 5
       }
+    },
+    {
+      "id": "2026-12-16-f1-music-capture",
+      "op": "shell",
+      "args": {
+        "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; O=/data/user/0/com.woody.trucktools/files/diag; echo '== audio before'; dumpsys audio | head -150; dumpsys media_session | head -60; echo '== audio flinger before'; dumpsys media.audio_flinger | head -200; timeout 150 logcat -v time -T 1 > $O/music-logcat.txt 2>&1; echo '== audio flinger after'; dumpsys media.audio_flinger | head -200; echo '== audio after'; dumpsys audio | head -120; echo '== unit log while music played (noise removed)'; grep -vE 'PowerHAL|POWER_HINT|Keeper|ServiceKeeper|chatty|vold' $O/music-logcat.txt | tail -n 5000",
+        "seconds": 200
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
