@@ -1,0 +1,7 @@
+[
+ {"_note":"DRAFT. Do not send until h1 is read, the backend is known and Woody says yes. Key index: 5 Previous, 6 Next (FinalSteer). Steer cmd 10 = click function (key, func), cmd 11 = long-click function (key, func, x); x not known yet."},
+ {"id":"2026-12-16-h2-next-long-siri","op":"toolkit","args":{"module":10,"cmd":11,"ints":[6,576,0],"listen":[0,1,2,3,4,5,6],"seconds":4}},
+ {"id":"2026-12-16-h2-next-click-smart","op":"toolkit","args":{"module":10,"cmd":10,"ints":[6,30001],"listen":[0,1,2,3,4,5,6],"seconds":4}},
+ {"id":"2026-12-16-h2-prev-click-smart","op":"toolkit","args":{"module":10,"cmd":10,"ints":[5,30002],"listen":[0,1,2,3,4,5,6],"seconds":4}},
+ {"id":"2026-12-16-h2-report","op":"report"}
+]

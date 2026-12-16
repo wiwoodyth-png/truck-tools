@@ -45,7 +45,8 @@ public final class Reporter {
                 + "android " + Build.VERSION.RELEASE + " (sdk " + Build.VERSION.SDK_INT + ")\n"
                 + "device " + Build.MANUFACTURER + " " + Build.MODEL + " / " + Build.DEVICE + "\n"
                 + "build " + Build.DISPLAY + "\n"
-                + "last check " + config.lastStatus() + "\n";
+                + "last check " + config.lastStatus() + "\n"
+                + "\nwheel codes heard (main update 133):\n" + com.woody.trucktools.WheelButtons.recent();
     }
 
     /** Recent log lines from this app, crashes, and the stock FYT services. */

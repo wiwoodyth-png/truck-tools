@@ -1,0 +1,6 @@
+[
+ {"_note":"DRAFT undo: puts Next and Previous back to the stock track codes and clears the long press. Values to be checked against the h1 saved copy before use."},
+ {"id":"2026-12-16-h9-next-click-stock","op":"toolkit","args":{"module":10,"cmd":10,"ints":[6,87],"listen":[0,1,2,3,4,5,6],"seconds":4}},
+ {"id":"2026-12-16-h9-prev-click-stock","op":"toolkit","args":{"module":10,"cmd":10,"ints":[5,88],"listen":[0,1,2,3,4,5,6],"seconds":4}},
+ {"id":"2026-12-16-h9-next-long-clear","op":"toolkit","args":{"module":10,"cmd":11,"ints":[6,0,0],"listen":[0,1,2,3,4,5,6],"seconds":4}}
+]

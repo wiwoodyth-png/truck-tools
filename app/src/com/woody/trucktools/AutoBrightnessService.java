@@ -58,6 +58,7 @@ public class AutoBrightnessService extends Service {
     private Prefs settings;
     private Toolkit.Registration lampReg;
     private int lastLamp = -1;
+    private WheelButtons wheel;
 
     static void start(Context c) {
         Intent i = new Intent(c, AutoBrightnessService.class);
@@ -98,6 +99,8 @@ public class AutoBrightnessService extends Service {
             }
         });
         toolkit.bind();
+        wheel = new WheelButtons(this);
+        wheel.start(toolkit);
         lampReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
             @Override
             public void onUpdate(int module, int code, int[] ints) {
@@ -167,6 +170,7 @@ public class AutoBrightnessService extends Service {
         }
         toolkit.unregister(lampReg);
         toolkit.unregister(levelReg);
+        wheel.stop(toolkit);
         try { unregisterReceiver(screenOff); } catch (Exception ignored) {}
         toolkit.unbind();
         super.onDestroy();
