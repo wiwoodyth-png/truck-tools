@@ -49,7 +49,7 @@ public class UpdatesActivity extends Activity {
         String pending = new UpdateManager(this).pendingName();
         if (pending != null) {
             pendingLine.setText("Version " + pending + " is downloaded, checked and ready. Installing takes about a minute "
-                    + "and Truck Tools restarts by itself. Keep the truck on until it says it is updated.");
+                    + "and Bubbie Truck restarts by itself. Keep the truck on until it says it is updated.");
             pendingLine.setVisibility(android.view.View.VISIBLE);
             installButton.setVisibility(android.view.View.VISIBLE);
             installButton.setText("Install " + pending + " now");
@@ -102,7 +102,7 @@ public class UpdatesActivity extends Activity {
 
         root.addView(Ui.text(this, "Updates over wifi", 26, Ui.TEXT, true));
         TextView intro = Ui.text(this,
-                "Truck Tools checks your GitHub repo about every 30 minutes whenever the unit is on "
+                "Bubbie Truck checks your GitHub repo about every 30 minutes whenever the unit is on "
                 + "wifi or your hotspot. New versions download by themselves and then wait here for you "
                 + "to tap Install. Updates are signed, so the unit ignores anything that did not come from you.", 15, Ui.MUTED, false);
         intro.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 12));

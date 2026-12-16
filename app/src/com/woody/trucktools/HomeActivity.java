@@ -52,7 +52,7 @@ public class HomeActivity extends Activity {
             new Tile("Maps", "com.google.android.apps.maps", null),
             new Tile("Phone", "com.syu.bt", null),
             new Tile("Radio", "com.syu.radio", null),
-            new Tile("Truck Tools", null, "tools"),
+            new Tile("Bubbie Truck", null, "tools"),
             new Tile("All apps", null, "apps"),
             new Tile("Equalizer", "com.syu.eq", null),
             new Tile("Settings", "com.syu.settings", null),
@@ -154,6 +154,16 @@ public class HomeActivity extends Activity {
         LinearLayout left = Ui.column(this);
         left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         left.setPadding(0, 0, pad, 0);
+        LinearLayout brand = Ui.row(this);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView logo = new android.widget.ImageView(this);
+        logo.setImageResource(R.drawable.bubbie_logo);
+        int ls = Ui.dp(this, 36);
+        brand.addView(logo, new LinearLayout.LayoutParams(ls, ls));
+        android.widget.TextView name = Ui.text(this, "Bubbie Truck", 18, Ui.MUTED, true);
+        name.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        brand.addView(name);
+        left.addView(brand);
         clock = Ui.text(this, "", 72, Ui.TEXT, true);
         left.addView(clock);
         date = Ui.text(this, "", 20, Ui.MUTED, false);

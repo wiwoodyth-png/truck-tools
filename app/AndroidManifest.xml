@@ -19,8 +19,8 @@
 
     <application
         android:name=".TruckToolsApp"
-        android:label="Truck Tools"
-        android:icon="@drawable/ic_launcher"
+        android:label="Bubbie Truck"
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
 

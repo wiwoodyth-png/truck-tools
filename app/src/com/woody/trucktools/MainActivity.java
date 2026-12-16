@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
         root.setPadding(p, p, p, p);
         scroll.addView(root);
 
-        root.addView(Ui.text(this, "Truck Tools", 28, Ui.TEXT, true));
+        root.addView(Ui.text(this, "Bubbie Truck", 28, Ui.TEXT, true));
         status = Ui.text(this, "Connecting…", 16, Ui.MUTED, false);
         status.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 16));
         root.addView(status);
@@ -206,9 +206,9 @@ public class MainActivity extends Activity {
         final Runnable showHome = new Runnable() {
             @Override public void run() {
                 boolean on = HomeSetup.isOn(MainActivity.this);
-                homeLine.setText(on ? "The Home key opens the Truck Tools home screen."
+                homeLine.setText(on ? "The Home key opens the Bubbie Truck home screen."
                         : "The Home key opens the original home screen.");
-                homeButton.setText(on ? "Use the original home screen" : "Use the Truck Tools home screen");
+                homeButton.setText(on ? "Use the original home screen" : "Use the Bubbie Truck home screen");
             }
         };
         showHome.run();
@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));
         upd.addView(Ui.text(this,
-                "Truck Tools updates from your repo over wifi. New versions wait for you to tap Install.",
+                "Bubbie Truck updates from your repo over wifi. New versions wait for you to tap Install.",
                 15, Ui.MUTED, false));
         String pending = new com.woody.trucktools.remote.UpdateManager(this).pendingName();
         if (pending != null) {

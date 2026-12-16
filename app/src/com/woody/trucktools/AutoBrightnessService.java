@@ -304,7 +304,7 @@ public class AutoBrightnessService extends Service {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(new NotificationChannel(
-                    "auto", "Truck Tools", NotificationManager.IMPORTANCE_MIN));
+                    "auto", "Bubbie Truck", NotificationManager.IMPORTANCE_MIN));
             b = new Notification.Builder(this, "auto");
         } else {
             b = new Notification.Builder(this).setPriority(Notification.PRIORITY_MIN);
@@ -312,7 +312,7 @@ public class AutoBrightnessService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT);
         return b.setSmallIcon(R.drawable.ic_sun)
-                .setContentTitle("Truck Tools running")
+                .setContentTitle("Bubbie Truck running")
                 .setContentText("Brightness and updates")
                 .setContentIntent(open)
                 .setOngoing(true)
