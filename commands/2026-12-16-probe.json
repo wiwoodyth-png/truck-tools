@@ -1,0 +1,5 @@
+[
+  {"id": "2026-12-16-steer-mode", "op": "shell", "args": {"seconds": 60, "cmd": "logcat -d -v time -s Steer:V | tail -n 300; echo ---; getprop | grep -i -E 'steer|carlink|fytmanufacturer|lsec'"}},
+  {"id": "2026-12-16-bl-lib", "op": "shell", "args": {"seconds": 60, "cmd": "for d in /system/lib /system/lib64 /oem/lib /vendor/lib; do ls -l $d 2>/dev/null | grep -i syu; done; f=$(ls /system/lib/libsyu_jni.so /oem/lib/libsyu_jni.so 2>/dev/null | head -1); echo lib=$f; [ -n \"$f\" ] && strings $f | grep -E '/dev/|/sys/|/proc/' | head -40; echo ---; cat /sdcard/customercfg/customercfg.txt 2>&1; echo; cat /oem/app/config.txt 2>&1 | head -60"}},
+  {"id": "2026-12-16-keys", "op": "shell", "args": {"seconds": 30, "cmd": "pm list packages | grep -i -E 'key|study|voice|siri|launcher|home'; cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN 2>&1 | head -20"}}
+]
