@@ -40,6 +40,7 @@ public class ControlCenterActivity extends Activity {
         toolkit = new Toolkit(this);
         toolkit.bind();
         setContentView(build());
+        if (getIntent().getBooleanExtra("offerReboot", false)) confirmReboot(true);
     }
 
     @Override
@@ -154,7 +155,7 @@ public class ControlCenterActivity extends Activity {
         LinearLayout power = Ui.row(this);
         power.setPadding(0, Ui.dp(this, 10), 0, 0);
         TextView rc = pill("Restart CarPlay", v -> restartCarPlay());
-        TextView ru = pill("Restart unit", v -> confirmReboot());
+        TextView ru = pill("Restart unit", v -> confirmReboot(false));
         ru.setTextColor(Ui.BAD);
         power.addView(rc, weighted());
         power.addView(ru, weighted());
@@ -185,25 +186,39 @@ public class ControlCenterActivity extends Activity {
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
     }
 
-    /** Stops the CarPlay app and opens it again: what the stock pull-down restart fixed by hand. */
+    /**
+     * Runs the CarPlay recovery ladder (CarPlayRecovery). Progress shows as toasts, which stay
+     * visible over Car Link. It never restarts the unit by itself: if every step fails, this
+     * panel comes back and offers "Restart now" or "Skip".
+     */
     private void restartCarPlay() {
-        android.widget.Toast.makeText(this, "Restarting CarPlay…", android.widget.Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            try {
-                Runtime.getRuntime().exec(new String[] {"am", "force-stop", "com.syu.carlink"}).waitFor();
-                Thread.sleep(1500);
-            } catch (Exception ignored) {
+        final Context app = getApplicationContext();
+        final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        CarPlayRecovery.run(app, new CarPlayRecovery.Callback() {
+            @Override public void status(String text) {
+                main.post(() -> android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show());
             }
-            runOnUiThread(() -> launch("com.syu.carlink"));
-        }, "restart-carplay").start();
+            @Override public void done(boolean up) {
+                if (up) return;
+                main.post(() -> {
+                    try {
+                        app.startActivity(new Intent(app, ControlCenterActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                .putExtra("offerReboot", true));
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+        });
     }
 
-    private void confirmReboot() {
+    private void confirmReboot(boolean afterCarPlay) {
         new AlertDialog.Builder(this)
-                .setTitle("Restart the unit?")
-                .setMessage("The screen goes dark for about a minute, then comes back on its own.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Restart", (d, w) -> {
+                .setTitle(afterCarPlay ? "CarPlay did not come back" : "Restart the unit?")
+                .setMessage((afterCarPlay ? "Restarting the unit usually fixes it. " : "")
+                        + "The screen goes dark for about a minute, then comes back on its own.")
+                .setNegativeButton(afterCarPlay ? "Skip" : "Cancel", null)
+                .setPositiveButton(afterCarPlay ? "Restart now" : "Restart", (d, w) -> {
                     try {
                         ((PowerManager) getSystemService(POWER_SERVICE)).reboot(null);
                     } catch (Exception e) {
