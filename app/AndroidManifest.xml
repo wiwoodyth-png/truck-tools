@@ -64,6 +64,10 @@
             android:name=".UpdatesActivity"
             android:screenOrientation="sensorLandscape" />
 
+        <activity
+            android:name=".TripsActivity"
+            android:screenOrientation="sensorLandscape" />
+
         <service
             android:name=".AutoBrightnessService"
             android:exported="false" />

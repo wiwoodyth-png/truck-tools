@@ -104,6 +104,7 @@ public class AutoBrightnessService extends Service {
         wheel.start(toolkit);
         trips = new TripLog(this);
         trips.start();
+        watchNetwork();
         lampReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
             @Override
             public void onUpdate(int module, int code, int[] ints) {
@@ -131,6 +132,31 @@ public class AutoBrightnessService extends Service {
         registerReceiver(screenOff, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF));
         requestLocation();
         handler.post(tick);
+    }
+
+    private android.net.ConnectivityManager.NetworkCallback netCallback;
+    private volatile long lastNetCheckAt;
+
+    /**
+     * Woody's rule: sync the moment any network connects (his hotspot in the truck), instead of
+     * waiting up to 30 minutes for the next scheduled check. At most one extra check a minute.
+     */
+    private void watchNetwork() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            netCallback = new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastNetCheckAt < 60_000) return;
+                    lastNetCheckAt = now;
+                    Log.i(TAG, "network connected: checking in");
+                    com.woody.trucktools.remote.RemoteJob.runSoon(getApplicationContext());
+                }
+            };
+            cm.registerDefaultNetworkCallback(netCallback);
+        } catch (Throwable t) {
+            Log.w(TAG, "network watch failed", t);
+        }
     }
 
     /** Called whenever the core service reports the brightness level. */
@@ -175,6 +201,10 @@ public class AutoBrightnessService extends Service {
         toolkit.unregister(levelReg);
         wheel.stop(toolkit);
         trips.stop();
+        try {
+            if (netCallback != null) ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCallback);
+        } catch (Exception ignored) {
+        }
         try { unregisterReceiver(screenOff); } catch (Exception ignored) {}
         toolkit.unbind();
         super.onDestroy();

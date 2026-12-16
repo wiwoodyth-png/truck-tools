@@ -175,7 +175,8 @@ final class TripLog {
                     miles, Math.round((end - startAt) / 60_000.0), Math.round(maxMps * 2.23694f));
             p.edit().putLong("totalMeters", Double.doubleToRawLongBits(total))
                     .putInt("trips", p.getInt("trips", 0) + 1)
-                    .putString("lastTrip", line).apply();
+                    .putString("lastTrip", line)
+                    .putString("history", history(p.getString("history", ""), line)).apply();
             StringBuilder b = new StringBuilder();
             b.append("Trip ").append(stamp(startAt)).append('\n')
                     .append("start ").append(new Date(startAt)).append('\n')
@@ -192,6 +193,18 @@ final class TripLog {
         } catch (Throwable t) {
             Log.w(TAG, "trip end failed", t);
         }
+    }
+
+    /** Newest trip first, at most 100 lines. */
+    static String history(String old, String line) {
+        StringBuilder b = new StringBuilder(line);
+        int n = 1;
+        for (String l : old.split("\n")) {
+            if (l.isEmpty() || n >= 100) continue;
+            b.append('\n').append(l);
+            n++;
+        }
+        return b.toString();
     }
 
     private void append(String s) {

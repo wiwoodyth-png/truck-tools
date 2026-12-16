@@ -164,6 +164,9 @@ public class HomeActivity extends Activity {
         status = Ui.text(this, "", 15, Ui.MUTED, false);
         status.setPadding(0, Ui.dp(this, 16), 0, 0);
         left.addView(status);
+        status.setOnClickListener(v -> {
+            try { startActivity(new android.content.Intent(this, TripsActivity.class)); } catch (Exception ignored) { }
+        });
         View spacer = new View(this);
         left.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
         TextView original = Ui.text(this, "Original home screen", 15, Ui.MUTED, false);
