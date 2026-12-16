@@ -8,4 +8,5 @@ device-secret.bin
 # Built APKs, except the published channel builds
 *.apk
 !channel/apk/*.apk
+!channel/apps/*.apk
 *.idsig

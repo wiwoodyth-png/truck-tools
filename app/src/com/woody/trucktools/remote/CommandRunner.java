@@ -25,6 +25,9 @@ import com.woody.trucktools.Prefs;
  *              reports every update heard on the listened codes before and after it
  *   module_dump args.modules (default [0, 4, 10]), args.maxCode (default 120), args.seconds:
  *              the current value of every update code of those modules (read-only)
+ *   install_app   (0.6.0) args.url, args.sha256, args.package, optional args.splits and
+ *              args.allowInstalls: download, check and silently install another app (see AppInstaller)
+ *   uninstall_app (0.6.0) args.package: remove an app installed that way
  *   noop       nothing, used to test the pipe
  */
 public final class CommandRunner {
@@ -81,6 +84,18 @@ public final class CommandRunner {
                 return toolkitOp(a);
             case "module_dump":
                 return moduleDump(a);
+            case "install_app":
+                try {
+                    return new AppInstaller(ctx).install(a, Remote.channelBase(ctx));
+                } catch (Exception e) {
+                    return "FAILED: " + e;
+                }
+            case "uninstall_app":
+                try {
+                    return new AppInstaller(ctx).uninstall(a);
+                } catch (Exception e) {
+                    return "FAILED: " + e;
+                }
             case "noop":
                 return "ok";
             default:

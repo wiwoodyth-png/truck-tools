@@ -1,0 +1,8 @@
+[
+  {"id": "apps-1-aurora", "op": "install_app",
+   "args": {"url": "apps/AuroraStore-4.8.5.apk",
+            "sha256": "8de3fee45516ceff15564606adc63e1032c9460c49521aa0c2fee9065d0424a1",
+            "package": "com.aurora.store", "allowInstalls": true}},
+  {"id": "apps-2-check", "op": "shell",
+   "args": {"cmd": "pm list packages -i com.aurora; appops get com.aurora.store REQUEST_INSTALL_PACKAGES; ls /vendor/lib/mediadrm /system/lib/mediadrm 2>&1; dumpsys media.drm 2>&1 | head -20; df -h /data"}}
+]

@@ -56,6 +56,14 @@ up to 300), `swc_table` (args.seconds), `settings` (args.day, args.night, args.a
 From 0.3.0: `toolkit` (args.module, args.cmd, args.ints, args.strs, args.listen, args.seconds up
 to 30: one command to com.syu.ms with the updates heard around it) and `module_dump`
 (args.modules, args.maxCode, args.seconds: read-only snapshot of every update code).
+From 0.6.0: `install_app` (args.url: https or a path under the channel such as
+`apps/AuroraStore-4.8.5.apk`, args.sha256, args.package, optional args.splits [{url, sha256}],
+args.allowInstalls: lets that app install others without the unknown-sources screen) and
+`uninstall_app` (args.package). Both refuse com.woody.*, com.syu.*, com.fyt.*, com.android.*,
+com.google.android.* and system-image apps, so they cannot touch the updater. Silent on the system
+build; plan B shows Android's prompt. Send them in a republish AFTER the truck reports
+`online-v6` (an older build marks them run and answers "unknown op"). Ready file:
+`commands/apps-after-060.json` (Aurora Store plus a DRM and storage check).
 `--commands` run on every version; `--more-commands` only on 0.3.0+, so a manifest that upgrades
 an older build can carry commands for the new one. Commands run BEFORE an install in the same
 check, so commands that need a new version must go in `--more-commands` or a later republish.
