@@ -3,8 +3,10 @@
     "versionCode": 2,
     "versionName": "0.2.0",
     "apk": "apk/trucktools-2.apk",
-    "sha256": "3b66509e6868ee9370721eb4eb2d97c4a692630875a9b8515b3268d1ac61f8fb",
-    "notes": "First wifi-updatable version: updater, remote reports and commands, guided button test, manual brightness hold."
+    "sha256": "07830dab84ef49c5ef26faf1e11235e631b4d09148dbfe8367b68cb6e0677fdd",
+    "notes": "First wifi-updatable version: updater (system and plan B), remote reports and commands, guided button test, manual brightness hold, wakes Truck Tools Rescue.",
+    "apkAlt": "apk/trucktools-2-b.apk",
+    "sha256Alt": "57f461e181561dddf5300b53369999d50ce22d25bedb6f48516ac05a80e0c732"
   },
   "commands": [
     {
@@ -22,8 +24,16 @@
       "id": "2026-12-15-first-props",
       "op": "shell",
       "args": {
-        "cmd": "getprop | grep -iE 'fyt|syu|lsec|ro.build|ro.product' | head -80; echo; pm list packages | grep -iE 'syu|fyt|carlink|tima|zlink' "
+        "cmd": "getprop | grep -iE 'fyt|syu|lsec|ro.build|ro.product|handbrake' | head -100; echo; pm list packages | grep -iE 'syu|fyt|carlink|tima|zlink|launcher' "
       }
+    },
+    {
+      "id": "2026-12-15-first-media",
+      "op": "shell",
+      "args": {
+        "cmd": "echo '== DRM (Widevine level decides Netflix/Max/Hulu quality)'; dumpsys media.drm 2>&1 | head -60; echo; echo '== Google Play services'; dumpsys package com.google.android.gms | grep -m2 -E 'versionName|versionCode'; echo; echo '== installed apps'; pm list packages -3; echo; echo '== CarPlay app (mirroring modes)'; for p in com.syu.carlink com.tima.carnet.vt; do dumpsys package $p | grep -m3 -iE 'versionName|airplay|mirror'; done; strings /data/app/com.syu.carlink*/base.apk 2>/dev/null | grep -iE -m10 'airplay|mirror'"
+      },
+      "seconds": 90
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="

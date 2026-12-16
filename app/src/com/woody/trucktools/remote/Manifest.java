@@ -22,6 +22,9 @@ public final class Manifest {
     public String appVersionName = "";
     public String apkPath = "";
     public String apkSha256 = "";
+    /** Plan B build (normal app, own signing key), for units that refused the system build. */
+    public String apkAltPath = "";
+    public String apkAltSha256 = "";
     public String notes = "";
     public String sealedToken;
     public final List<Command> commands = new ArrayList<>();
@@ -41,6 +44,8 @@ public final class Manifest {
             m.appVersionName = app.optString("versionName", "");
             m.apkPath = app.optString("apk", "");
             m.apkSha256 = app.optString("sha256", "");
+            m.apkAltPath = app.optString("apkAlt", "");
+            m.apkAltSha256 = app.optString("sha256Alt", "");
             m.notes = app.optString("notes", "");
         }
         m.sealedToken = o.optString("token", null);

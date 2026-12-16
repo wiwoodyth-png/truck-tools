@@ -16,6 +16,18 @@ USB stick, and Woody has said USB is a last resort. Before publishing any update
    shippable.
 3. Then publish to `channel/` and push.
 
+## Three apps on the unit
+
+- **Truck Tools, system build** (platform key, runs as the system user, installs updates silently).
+- **Truck Tools, plan B** (`FLAVOR=b`, own key `trucktools.keystore`, normal app): only if the unit
+  refused the system build. It downloads `apkAlt`, and the driver taps Install for each update.
+  Every publish must include both (`--apk` and `--apk-alt`).
+- **Truck Tools Rescue** (`app/rescue/`, platform key, never updated): reads the same channel
+  hourly and installs the system build if Truck Tools is missing or has been behind for 3+ hours.
+  Truck Tools wakes it on every check (Android holds alarms back from never-opened apps). If a
+  bad update ever bricks Truck Tools' updater, publish a fixed higher version and Rescue installs
+  it within about 4 hours, or straight away if Woody opens Rescue and taps Fix.
+
 ## Keys (never in this repo)
 
 On Woody's Mac in `~/Downloads/Claude Head Unit/TruckTools/keys/`:
@@ -28,8 +40,9 @@ Stage them from the Mac when the session is linked to it. Never commit them.
 ```
 cd app
 VERSION_CODE=<n> VERSION_NAME=<x.y.z> ./build.sh <sdk> channel ../out-channel.apk
+FLAVOR=b VERSION_CODE=<n> VERSION_NAME=<x.y.z> ./build.sh <sdk> channel ../out-channel-b.apk
 python3 -I tools/publish.py --channel ../channel --key <keys>/update-key.pem \
-    --apk ../out-channel.apk --code <n> --name <x.y.z> --notes "..." \
+    --apk ../out-channel.apk --apk-alt ../out-channel-b.apk --code <n> --name <x.y.z> --notes "..." \
     --commands <commands.json> --token-sealed "$(cat <keys>/report-token.sealed)"
 ```
 Always pass `--token-sealed` so a freshly installed unit can switch reports on. The SDK is

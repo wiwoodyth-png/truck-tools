@@ -84,12 +84,20 @@ public final class UpdateManager {
         Result r = check(p);
         if (r.error != null || !r.newer) return r;
         Manifest m = r.manifest;
+        // The system build (running as the system user) takes the platform-signed APK; the plan B
+        // build takes the APK signed with its own key, or Android would refuse the update.
+        boolean system = android.os.Process.myUid() == android.os.Process.SYSTEM_UID;
+        String path = system ? m.apkPath : m.apkAltPath;
+        String want = system ? m.apkSha256 : m.apkAltSha256;
+        if (path.isEmpty() || want.isEmpty()) {
+            return Result.fail("This version has no build for this kind of install yet.");
+        }
         try {
             p.say("Downloading " + m.appVersionName + "…");
-            Net.Response apk = Net.get(Remote.channelBase(ctx) + m.apkPath, null, null);
+            Net.Response apk = Net.get(Remote.channelBase(ctx) + path, null, null);
             if (apk.code != 200) return Result.fail("Download answered " + apk.code + ".");
             String got = Crypto.sha256Hex(apk.body);
-            if (!got.equalsIgnoreCase(m.apkSha256)) {
+            if (!got.equalsIgnoreCase(want)) {
                 return Result.fail("Downloaded file does not match the signed manifest. Not installed.");
             }
             p.say("Installing " + m.appVersionName + "…");

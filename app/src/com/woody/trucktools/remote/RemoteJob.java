@@ -68,6 +68,21 @@ public final class RemoteJob extends JobService {
 
     private static final Object LOCK = new Object();
 
+    /**
+     * Keeps Truck Tools Rescue's hourly alarm set, even if nobody has opened the rescue app since
+     * it was installed (Android holds back alarms and boot events from never-opened apps).
+     */
+    static void wakeRescue(Context ctx) {
+        try {
+            android.content.Intent i = new android.content.Intent("com.woody.trucktools.rescue.WAKE")
+                    .setPackage("com.woody.trucktools.rescue")
+                    .addFlags(android.content.Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            ctx.sendBroadcast(i);
+        } catch (Exception ignored) {
+            // rescue not installed (plan B units)
+        }
+    }
+
     /** One full check. Runs on a background thread; progress lines go to p if given. */
     public static UpdateManager.Result cycle(Context ctx, UpdateManager.Progress p) {
         synchronized (LOCK) {
@@ -75,6 +90,7 @@ public final class RemoteJob extends JobService {
                 @Override public void say(String line) { Log.i(TAG, line); }
             };
             RemoteConfig config = new RemoteConfig(ctx);
+            wakeRescue(ctx);
             config.deviceSecret(); // adopt the USB build's secret into private storage early
             UpdateManager um = new UpdateManager(ctx);
             UpdateManager.Result r = um.check(say);

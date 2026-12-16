@@ -13,6 +13,10 @@
 #
 # Both are signed with the AOSP platform key (keys/platform.pk8 + platform.x509.pem), which is
 # what lets the app run as the system user and install its own updates silently.
+#
+# FLAVOR=b builds plan B instead: a normal app (no system user), signed with
+# keys/trucktools.keystore, which asks the driver to tap Install for each update. Only for a unit
+# that refuses the system build.
 set -euo pipefail
 SDK="$1"; KIND="$2"; OUT="$3"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -29,9 +33,17 @@ case "$KIND" in
 esac
 
 "$BT/aapt2" compile --dir "$HERE/res" -o "$W/res.zip"
+MANIFEST="$HERE/AndroidManifest.xml"
+if [ "${FLAVOR:-}" = "b" ]; then
+  MANIFEST="$W/AndroidManifest.xml"
+  sed -e 's/ *android:sharedUserId="android.uid.system"//' \
+      -e 's/android.permission.INSTALL_PACKAGES/android.permission.REQUEST_INSTALL_PACKAGES/' \
+      "$HERE/AndroidManifest.xml" > "$MANIFEST"
+  grep -q sharedUserId "$MANIFEST" && { echo "plan B manifest still has sharedUserId" >&2; exit 3; }
+fi
 VER_ARGS=()
 if [ -n "${VERSION_CODE:-}" ]; then VER_ARGS=(--version-code "$VERSION_CODE" --version-name "$VERSION_NAME" --replace-version); fi
-"$BT/aapt2" link -I "$JAR" --manifest "$HERE/AndroidManifest.xml" -A "$W/assets" "${VER_ARGS[@]}" \
+"$BT/aapt2" link -I "$JAR" --manifest "$MANIFEST" -A "$W/assets" "${VER_ARGS[@]}" \
     --java "$W/gen" -o "$W/base.apk" "$W/res.zip" --min-sdk-version 26 --target-sdk-version 27
 mkdir -p "$W/classes"
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
@@ -43,8 +55,13 @@ test -f "$W/classes/com/woody/trucktools/remote/RemoteJob.class"
 cp "$W/base.apk" "$W/unsigned.apk"
 (cd "$W" && zip -q -j unsigned.apk classes.dex)
 "$BT/zipalign" -f -p 4 "$W/unsigned.apk" "$W/aligned.apk"
-"$BT/apksigner" sign --key "$HERE/keys/platform.pk8" --cert "$HERE/keys/platform.x509.pem" \
-    --out "$OUT" "$W/aligned.apk"
+if [ "${FLAVOR:-}" = "b" ]; then
+  TT_KS_PASS="$(cat "$HERE/keys/keystore-password.txt")" "$BT/apksigner" sign \
+      --ks "$HERE/keys/trucktools.keystore" --ks-pass env:TT_KS_PASS --out "$OUT" "$W/aligned.apk"
+else
+  "$BT/apksigner" sign --key "$HERE/keys/platform.pk8" --cert "$HERE/keys/platform.x509.pem" \
+      --out "$OUT" "$W/aligned.apk"
+fi
 rm -f "$OUT.idsig"
 "$BT/apksigner" verify --print-certs "$OUT" | grep 'SHA-256' | head -1
-echo "Built $KIND build: $OUT"
+echo "Built $KIND build${FLAVOR:+ (plan $FLAVOR)}: $OUT"
