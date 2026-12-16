@@ -1,0 +1,5 @@
+[
+ {"id":"2026-12-16-h1-swc-before-buttons","op":"swc_table","args":{"seconds":5}},
+ {"id":"2026-12-16-h1-dump-main-bt-sound-steer","op":"module_dump","args":{"modules":[0,2,4,10],"maxCode":200,"seconds":6}},
+ {"id":"2026-12-16-h1-steer-store-copy","op":"shell","args":{"cmd":"B=/sdcard/TruckTools-backup/steer-20261216; mkdir -p $B; for d in /data/data/com.syu.ms /data/data/com.syu.steer; do echo \"== $d\"; ls -laR $d/shared_prefs $d/files $d/databases 2>&1 | head -80; cp -r $d/shared_prefs $B/$(basename $d)-prefs 2>&1; done; echo '== prefs mentioning steer or key'; grep -il -E 'steer|swc|key' /data/data/com.syu.ms/shared_prefs/*.xml /data/data/com.syu.steer/shared_prefs/*.xml 2>&1 | while read f; do echo \"-- $f\"; cat \"$f\"; done; echo '== settings'; settings list system | grep -i -E 'steer|swc|key'; settings list global | grep -i -E 'steer|swc|key'; echo '== saved to'; ls -laR $B","seconds":60}}
+]
