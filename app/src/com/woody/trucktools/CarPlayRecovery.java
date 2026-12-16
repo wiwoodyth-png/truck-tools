@@ -1,0 +1,255 @@
+package com.woody.trucktools;
+
+import android.content.Context;
+import android.content.Intent;
+import android.util.Log;
+
+import com.woody.trucktools.remote.Reporter;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Brings a stuck CarPlay back without unplugging the phone. It climbs a ladder of fixes, checks
+ * after each one whether CarPlay is up, and stops at the first that works. It never reboots: when
+ * every step fails it returns false and the caller offers "Reboot now / Skip" (Woody's rule).
+ *
+ * CarPlay on the unit is two parts: the vendor app com.syu.carlink (the screen) and a root daemon
+ * CarplayService (init service "CarplayServer") built on Apple's CarPlay code.
+ *
+ * Nothing here is proven on the truck yet (16 Dec 2026). Every run queues a report with what each
+ * step did, so the reports tell us which step really works. Every step is safe where the app,
+ * property or service does not exist (the emulator): it fails quietly and the ladder goes on.
+ */
+public final class CarPlayRecovery {
+    private static final String TAG = "TruckTools.CarPlay";
+    static final String CARLINK = "com.syu.carlink";
+    private static final String DAEMON = "CarplayServer";
+    /** The daemon prints this every 2 seconds for as long as a phone session is up. */
+    private static final String ALIVE_MARK = "lscarplay_wait_disconnect";
+    private static final AtomicBoolean RUNNING = new AtomicBoolean();
+
+    public interface Callback {
+        /** A short line for the driver, for example "Restarting Car Link". Called off the UI thread. */
+        void status(String text);
+
+        /** Called once at the end, off the UI thread. up = CarPlay is connected again. */
+        void done(boolean up);
+    }
+
+    private CarPlayRecovery() {
+    }
+
+    /** Starts the ladder on its own thread. A second call while one runs only reports "already". */
+    public static void run(Context context, Callback cb) {
+        final Context ctx = context.getApplicationContext();
+        if (!RUNNING.compareAndSet(false, true)) {
+            say(cb, "CarPlay fix is already running");
+            return;
+        }
+        new Thread(() -> {
+            boolean up = false;
+            try {
+                up = ladder(ctx, cb);
+            } catch (Throwable t) {
+                Log.w(TAG, "recovery failed", t);
+            } finally {
+                RUNNING.set(false);
+            }
+            try {
+                if (cb != null) cb.done(up);
+            } catch (Throwable ignored) {
+            }
+        }, "carplay-recovery").start();
+    }
+
+    /**
+     * True when a CarPlay session is up right now. Listens to the daemon's log for a few seconds:
+     * it prints a heartbeat line every 2 seconds while a phone is connected and nothing while it
+     * waits. Takes up to about 5 seconds. Never call on the UI thread.
+     */
+    public static boolean isCarPlayUp() {
+        Process p = null;
+        try {
+            p = new ProcessBuilder("logcat", "-v", "time", "-T", "1", "-s", "CarplayService:I")
+                    .redirectErrorStream(true).start();
+            InputStream in = p.getInputStream();
+            long end = System.currentTimeMillis() + 5000;
+            StringBuilder seen = new StringBuilder();
+            byte[] buf = new byte[4096];
+            while (System.currentTimeMillis() < end) {
+                if (in.available() > 0) {
+                    int n = in.read(buf);
+                    if (n < 0) break;
+                    seen.append(new String(buf, 0, n, "UTF-8"));
+                    if (seen.indexOf(ALIVE_MARK) >= 0) return true;
+                    if (seen.length() > 200_000) seen.setLength(0);
+                } else {
+                    Thread.sleep(150);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "isCarPlayUp failed", t);
+        } finally {
+            if (p != null) p.destroy();
+        }
+        return false;
+    }
+
+    // ---- the ladder ------------------------------------------------------------------------
+
+    private static boolean ladder(Context ctx, Callback cb) {
+        StringBuilder log = new StringBuilder();
+        long t0 = System.currentTimeMillis();
+        line(log, "CarPlay recovery, Bubbie Truck " + BuildInfo.version(ctx));
+        line(log, "before: " + state());
+        line(log, "== log before (CarPlay lines, newest last)");
+        log.append(sh(8, "logcat", "-d", "-v", "time", "-t", "400", "-s",
+                "CarplayService:I", "HDL:E", "Usb:E")).append('\n');
+
+        String worked = null;
+        if (isCarPlayUp()) {
+            worked = "nothing needed (already up)";
+            say(cb, "CarPlay is already connected");
+        }
+        if (worked == null) {
+            say(cb, "Step 1 of 3: restarting Car Link");
+            restartApp(ctx, log);
+            if (waitUp(20)) worked = "1 restart Car Link";
+            line(log, "after step 1: " + state() + " up=" + (worked != null));
+        }
+        if (worked == null) {
+            say(cb, "Step 2 of 3: restarting the CarPlay service");
+            line(log, "ctl.restart: " + sh(5, "setprop", "ctl.restart", DAEMON));
+            pause(3000);
+            restartApp(ctx, log);
+            if (waitUp(20)) worked = "2 restart daemon";
+            line(log, "after step 2: " + state() + " up=" + (worked != null));
+        }
+        if (worked == null) {
+            String usb = prop("sys.usb.config");
+            if (usb.contains("carplay")) {
+                say(cb, "Step 3 of 3: resetting USB");
+                line(log, "usb none: " + sh(5, "setprop", "sys.usb.config", "none"));
+                pause(2000);
+                line(log, "usb back: " + sh(5, "setprop", "sys.usb.config", usb));
+                pause(3000);
+                // Whatever happened above, never leave the port switched off.
+                if (!prop("sys.usb.config").equals(usb)) sh(5, "setprop", "sys.usb.config", usb);
+                restartApp(ctx, log);
+                if (waitUp(25)) worked = "3 usb reset";
+            } else {
+                line(log, "step 3 skipped: sys.usb.config is '" + usb + "', not carplay");
+            }
+            line(log, "after step 3: " + state() + " up=" + (worked != null));
+        }
+
+        boolean up = worked != null;
+        say(cb, up ? "CarPlay is back" : "CarPlay did not come back");
+        line(log, "result: " + (up ? "UP by " + worked : "FAILED, all steps tried")
+                + " in " + (System.currentTimeMillis() - t0) / 1000 + " s");
+        line(log, "== log after");
+        log.append(sh(8, "logcat", "-d", "-v", "time", "-t", "300", "-s",
+                "CarplayService:I", "HDL:E", "Usb:E")).append('\n');
+        try {
+            String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+            new Reporter(ctx).queue("carplay-recovery-" + stamp + ".txt", log.toString());
+        } catch (Throwable t) {
+            Log.w(TAG, "report failed", t);
+        }
+        return up;
+    }
+
+    private static void restartApp(Context ctx, StringBuilder log) {
+        line(log, "force-stop: " + sh(8, "am", "force-stop", CARLINK));
+        pause(1500);
+        try {
+            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(CARLINK);
+            if (i == null) {
+                line(log, "launch: Car Link is not installed");
+                return;
+            }
+            ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            line(log, "launch: ok");
+        } catch (Throwable t) {
+            line(log, "launch: " + t);
+        }
+    }
+
+    /** Polls isCarPlayUp() for about the given number of seconds. */
+    private static boolean waitUp(int seconds) {
+        long end = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < end) {
+            if (isCarPlayUp()) return true;
+        }
+        return false;
+    }
+
+    private static String state() {
+        return "daemon=" + prop("init.svc." + DAEMON) + " usb.config=" + prop("sys.usb.config")
+                + " usb.state=" + prop("sys.usb.state");
+    }
+
+    private static String prop(String name) {
+        return sh(3, "getprop", name).trim();
+    }
+
+    /** Runs a command with a time limit and returns its output; never throws. */
+    private static String sh(int seconds, String... cmd) {
+        Process p = null;
+        try {
+            p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            final Process proc = p;
+            final StringBuilder out = new StringBuilder();
+            Thread reader = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(
+                        new InputStreamReader(proc.getInputStream(), "UTF-8"))) {
+                    String l;
+                    while ((l = r.readLine()) != null && out.length() < 400_000) {
+                        synchronized (out) {
+                            out.append(l).append('\n');
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }, "carplay-sh");
+            reader.setDaemon(true);
+            reader.start();
+            boolean ended = p.waitFor(seconds, TimeUnit.SECONDS);
+            if (!ended) p.destroy();
+            reader.join(1000);
+            synchronized (out) {
+                return ended ? out.toString() : out + "(timed out)";
+            }
+        } catch (Throwable t) {
+            return "error: " + t;
+        } finally {
+            if (p != null) p.destroy();
+        }
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+        }
+    }
+
+    private static void line(StringBuilder b, String s) {
+        b.append(s.trim()).append('\n');
+        Log.i(TAG, s.trim());
+    }
+
+    private static void say(Callback cb, String text) {
+        try {
+            if (cb != null) cb.status(text);
+        } catch (Throwable ignored) {
+        }
+    }
+}
