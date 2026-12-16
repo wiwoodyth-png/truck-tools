@@ -1,0 +1,11 @@
+# Never commit keys or the device secret. They live on Woody's Mac (Claude Head Unit/TruckTools/keys).
+keys/
+*.pem
+*.pk8
+*.keystore
+device-secret.bin
+*.sealed
+# Built APKs, except the published channel builds
+*.apk
+!channel/apk/*.apk
+*.idsig

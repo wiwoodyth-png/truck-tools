@@ -1,0 +1,30 @@
+{
+  "app": {
+    "versionCode": 2,
+    "versionName": "0.2.0",
+    "apk": "apk/trucktools-2.apk",
+    "sha256": "3b66509e6868ee9370721eb4eb2d97c4a692630875a9b8515b3268d1ac61f8fb",
+    "notes": "First wifi-updatable version: updater, remote reports and commands, guided button test, manual brightness hold."
+  },
+  "commands": [
+    {
+      "id": "2026-12-15-first-report",
+      "op": "report"
+    },
+    {
+      "id": "2026-12-15-first-swc",
+      "op": "swc_table",
+      "args": {
+        "seconds": 5
+      }
+    },
+    {
+      "id": "2026-12-15-first-props",
+      "op": "shell",
+      "args": {
+        "cmd": "getprop | grep -iE 'fyt|syu|lsec|ro.build|ro.product' | head -80; echo; pm list packages | grep -iE 'syu|fyt|carlink|tima|zlink' "
+      }
+    }
+  ],
+  "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
+}

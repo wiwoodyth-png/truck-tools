@@ -1,0 +1,61 @@
+package com.woody.trucktools.remote;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What the channel offers, parsed from channel/manifest.json. Only ever built from bytes whose
+ * signature (channel/manifest.json.sig) has already verified, so every field here is trusted.
+ *
+ * {
+ *   "app": { "versionCode": 3, "versionName": "0.2.1", "apk": "apk/trucktools-3.apk",
+ *            "sha256": "...", "notes": "..." },
+ *   "token": "<report token sealed with the device secret, optional>",
+ *   "commands": [ { "id": "2026-12-16-a", "op": "report", "args": { ... } } ]
+ * }
+ */
+public final class Manifest {
+    public int appVersionCode;
+    public String appVersionName = "";
+    public String apkPath = "";
+    public String apkSha256 = "";
+    public String notes = "";
+    public String sealedToken;
+    public final List<Command> commands = new ArrayList<>();
+
+    public static final class Command {
+        public String id;
+        public String op;
+        public JSONObject args;
+    }
+
+    public static Manifest parse(String json) throws Exception {
+        JSONObject o = new JSONObject(json);
+        Manifest m = new Manifest();
+        JSONObject app = o.optJSONObject("app");
+        if (app != null) {
+            m.appVersionCode = app.optInt("versionCode", 0);
+            m.appVersionName = app.optString("versionName", "");
+            m.apkPath = app.optString("apk", "");
+            m.apkSha256 = app.optString("sha256", "");
+            m.notes = app.optString("notes", "");
+        }
+        m.sealedToken = o.optString("token", null);
+        JSONArray cmds = o.optJSONArray("commands");
+        if (cmds != null) {
+            for (int i = 0; i < cmds.length(); i++) {
+                JSONObject c = cmds.getJSONObject(i);
+                Command cmd = new Command();
+                cmd.id = c.getString("id");
+                cmd.op = c.getString("op");
+                cmd.args = c.optJSONObject("args");
+                if (cmd.args == null) cmd.args = new JSONObject();
+                m.commands.add(cmd);
+            }
+        }
+        return m;
+    }
+}

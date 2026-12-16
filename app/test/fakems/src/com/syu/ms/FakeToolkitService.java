@@ -1,0 +1,110 @@
+package com.syu.ms;
+
+import android.app.Service;
+import android.content.Intent;
+import android.os.*;
+import android.util.Log;
+import java.util.*;
+
+/** Test double for the FYT core service: same Binder contract, fake data, logs every call. */
+public class FakeToolkitService extends Service {
+    static final String T = "FakeMs";
+    final Handler h = new Handler(Looper.getMainLooper());
+    final Map<String, List<IBinder>> regs = new HashMap<>();
+    final Map<Integer, Binder> modules = new HashMap<>();
+    int lamp = 0, level = 60; boolean detect = false; int tickN = 0;
+
+    final Binder toolkit = new Binder() {
+        @Override protected boolean onTransact(int code, Parcel d, Parcel r, int f) throws RemoteException {
+            if (code != 1) return super.onTransact(code, d, r, f);
+            d.enforceInterface("com.syu.ipc.IRemoteToolkit");
+            int id = d.readInt();
+            Log.i(T, "getRemoteModule " + id);
+            r.writeNoException();
+            r.writeStrongBinder(module(id));
+            return true;
+        }
+    };
+
+    Binder module(final int id) {
+        Binder b = modules.get(id);
+        if (b != null) return b;
+        b = new Binder() {
+            @Override protected boolean onTransact(int code, Parcel d, Parcel r, int f) throws RemoteException {
+                d.enforceInterface("com.syu.ipc.IRemoteModule");
+                if (code == 1) {
+                    int c = d.readInt(); int[] ints = d.createIntArray(); d.createFloatArray(); d.createStringArray();
+                    Log.i(T, "cmd module=" + id + " code=" + c + " ints=" + Arrays.toString(ints));
+                    onCmd(id, c, ints);
+                    return true;
+                } else if (code == 3) {
+                    IBinder cb = d.readStrongBinder(); int uc = d.readInt(); int now = d.readInt();
+                    Log.i(T, "register module=" + id + " code=" + uc + " now=" + now);
+                    list(id, uc).add(cb);
+                    if (now == 1) sendCurrent(id, uc, cb);
+                    return true;
+                } else if (code == 4) {
+                    IBinder cb = d.readStrongBinder(); int uc = d.readInt();
+                    Log.i(T, "unregister module=" + id + " code=" + uc);
+                    list(id, uc).remove(cb);
+                    return true;
+                }
+                return super.onTransact(code, d, r, f);
+            }
+        };
+        modules.put(id, b);
+        return b;
+    }
+
+    List<IBinder> list(int m, int c) {
+        String k = m + "/" + c;
+        List<IBinder> l = regs.get(k);
+        if (l == null) { l = new ArrayList<>(); regs.put(k, l); }
+        return l;
+    }
+
+    void onCmd(int m, int c, int[] ints) {
+        if (m == 0 && c == 10 && ints != null && ints.length > 0) { level = ints[0]; broadcast(0, 31, level); }
+        if (m == 10 && c == 2 && ints != null && ints.length > 0) { detect = ints[0] == 1; if (detect) h.post(stream); }
+    }
+
+    void sendCurrent(int m, int c, IBinder cb) {
+        if (m == 0 && c == 4) send(cb, 4, lamp);
+        if (m == 0 && c == 31) send(cb, 31, level);
+        if (m == 10 && c == 1) { send(cb, 1, 3, 0); send(cb, 1, 4, 0); send(cb, 1, 5, 0); send(cb, 1, 6, 0); send(cb, 1, 0, 50); }
+    }
+
+    void broadcast(int m, int c, int... ints) {
+        for (IBinder cb : new ArrayList<>(list(m, c))) send(cb, c, ints);
+    }
+
+    void send(IBinder cb, int code, int... ints) {
+        Parcel p = Parcel.obtain();
+        try {
+            p.writeInterfaceToken("com.syu.ipc.IModuleCallback");
+            p.writeInt(code); p.writeIntArray(ints); p.writeFloatArray(null); p.writeStringArray(null);
+            cb.transact(1, p, null, IBinder.FLAG_ONEWAY);
+        } catch (RemoteException e) { Log.w(T, "callback dead"); }
+        finally { p.recycle(); }
+    }
+
+    final Runnable stream = new Runnable() { public void run() {
+        if (!detect) return;
+        tickN++;
+        int[] idle = {213, 255, 234, 255, 253, 255};
+        for (int ch = 0; ch < 6; ch++) {
+            int v = idle[ch];
+            if (ch == 0 && (tickN / 5) % 2 == 1) v = lamp == 1 ? 12 : 3; // a button press, shifted by lights
+            broadcast(10, 3, ch, v);
+        }
+        h.postDelayed(this, 200);
+    }};
+
+    final Runnable lampToggle = new Runnable() { public void run() {
+        lamp = 1 - lamp; Log.i(T, "lamp now " + lamp); broadcast(0, 4, lamp);
+        h.postDelayed(this, 8000);
+    }};
+
+    @Override public void onCreate() { super.onCreate(); h.postDelayed(lampToggle, 8000); }
+    @Override public IBinder onBind(Intent i) { Log.i(T, "bind " + i.getAction()); return toolkit; }
+}

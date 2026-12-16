@@ -1,0 +1,235 @@
+package com.woody.trucktools;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/** Home screen: status, auto brightness, and the way into steering wheel diagnostics. */
+public class MainActivity extends Activity {
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Prefs prefs;
+    private Toolkit toolkit;
+    private TextView status, sunLine, locLine, dayLabel, nightLabel;
+    private Switch autoSwitch;
+    private TextView holdLine;
+    private android.widget.Button resumeButton;
+    private int lamp = -1, level = -1;
+    private boolean notFyt;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = new Prefs(this);
+        setContentView(build());
+        toolkit = new Toolkit(this);
+        toolkit.setConnectionListener(new Toolkit.ConnectionListener() {
+            @Override public void onConnectionChanged(boolean c) { refresh(); }
+        });
+        notFyt = !toolkit.bind();
+        toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
+            @Override public void onUpdate(int m, int code, int[] ints) {
+                lamp = ints != null && ints.length > 0 ? ints[0] : -1;
+                refresh();
+            }
+        });
+        toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_BRIGHT_LEVEL, new Toolkit.Listener() {
+            @Override public void onUpdate(int m, int code, int[] ints) {
+                level = ints != null && ints.length > 0 ? ints[0] : -1;
+                refresh();
+            }
+        });
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+        }
+        AutoBrightnessService.start(this);
+        com.woody.trucktools.remote.RemoteJob.schedule(this);
+        // Check the channel straight away on open, without waiting for the scheduler.
+        new Thread(() -> com.woody.trucktools.remote.RemoteJob.cycle(getApplicationContext(), null),
+                "remote-cycle-open").start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.post(ticker);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(ticker);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        toolkit.unbind();
+        super.onDestroy();
+    }
+
+    private final Runnable ticker = new Ticker();
+
+    // Named, not anonymous in a field initialiser: d8 8.2 crashes on those.
+    private final class Ticker implements Runnable {
+        @Override public void run() {
+            refresh();
+            handler.postDelayed(this, 5000);
+        }
+    }
+
+    private void refresh() {
+        String conn = toolkit != null && toolkit.isConnected() ? "Connected to head unit" : "Not connected";
+        String lights = lamp == 1 ? "Headlights ON" : lamp == 0 ? "Headlights off" : "Headlights: unknown";
+        String lv = level >= 0 ? "Screen level " + level : "Screen level: unknown";
+        status.setText(notFyt
+                ? "Head unit service not found. This app only works on FYT head units."
+                : conn + "   ·   " + lights + "   ·   " + lv);
+
+        double elev = Sun.elevation(System.currentTimeMillis(), prefs.lat(), prefs.lon());
+        int target = Sun.level(elev, prefs.nightLevel(), prefs.dayLevel(), -6, 10);
+        sunLine.setText(String.format(Locale.US, "Sun %.1f° %s horizon  →  level %d%s",
+                Math.abs(elev), elev >= 0 ? "above" : "below", target,
+                prefs.autoOn() ? "" : "  (auto is off)"));
+        boolean hold = prefs.autoOn() && AutoBrightnessService.manualHold;
+        holdLine.setVisibility(hold ? android.view.View.VISIBLE : android.view.View.GONE);
+        resumeButton.setVisibility(hold ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (hold) {
+            holdLine.setText("Keeping the level you picked (" + AutoBrightnessService.manualLevel
+                    + ") until the truck turns off. Then it follows the sun again.");
+        }
+        locLine.setText(prefs.hasFix()
+                ? String.format(Locale.US, "Location %.3f, %.3f from GPS, %s", prefs.lat(), prefs.lon(),
+                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(prefs.fixTime())))
+                : "Location: San Francisco until the first GPS fix");
+    }
+
+    private ScrollView build() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Ui.BG);
+        LinearLayout root = Ui.column(this);
+        int p = Ui.dp(this, 20);
+        root.setPadding(p, p, p, p);
+        scroll.addView(root);
+
+        root.addView(Ui.text(this, "Truck Tools", 28, Ui.TEXT, true));
+        status = Ui.text(this, "Connecting…", 16, Ui.MUTED, false);
+        status.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 16));
+        root.addView(status);
+
+        // Auto brightness
+        LinearLayout auto = Ui.card(this);
+        LinearLayout head = Ui.row(this);
+        TextView t = Ui.title(this, "Auto brightness from the sun");
+        head.addView(t, Ui.weight(1));
+        autoSwitch = new Switch(this);
+        autoSwitch.setChecked(prefs.autoOn());
+        autoSwitch.setScaleX(1.4f);
+        autoSwitch.setScaleY(1.4f);
+        autoSwitch.setOnCheckedChangeListener((v, on) -> {
+            prefs.setAutoOn(on);
+            AutoBrightnessService.start(this); // re-applies now; off just stops brightness changes
+            refresh();
+        });
+        head.addView(autoSwitch);
+        auto.addView(head);
+        sunLine = Ui.text(this, "", 18, Ui.ACCENT, false);
+        auto.addView(sunLine);
+        holdLine = Ui.text(this, "", 16, Ui.WARN, false);
+        holdLine.setVisibility(android.view.View.GONE);
+        auto.addView(holdLine);
+        resumeButton = Ui.button(this, "Follow the sun again now", v -> {
+            AutoBrightnessService.resumeSun(this);
+            refresh();
+        });
+        resumeButton.setVisibility(android.view.View.GONE);
+        LinearLayout rr = Ui.row(this);
+        rr.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        rr.addView(resumeButton);
+        auto.addView(rr);
+        locLine = Ui.text(this, "", 14, Ui.MUTED, false);
+        locLine.setPadding(0, 0, 0, Ui.dp(this, 12));
+        auto.addView(locLine);
+
+        dayLabel = Ui.text(this, "", 16, Ui.TEXT, false);
+        auto.addView(dayLabel);
+        auto.addView(slider(prefs.dayLevel(), v -> { prefs.setDayLevel(v); label(); }));
+        nightLabel = Ui.text(this, "", 16, Ui.TEXT, false);
+        auto.addView(nightLabel);
+        auto.addView(slider(prefs.nightLevel(), v -> { prefs.setNightLevel(v); label(); }));
+        auto.addView(Ui.text(this,
+                "Day level once the sun is 10° up, night level after dusk, and a smooth fade in between. "
+                + "If you change brightness yourself (pull-down or sidebar), it keeps your level until "
+                + "the truck turns off.",
+                13, Ui.MUTED, false));
+        label();
+        root.addView(auto);
+
+        // Steering wheel
+        LinearLayout swc = Ui.card(this);
+        swc.addView(Ui.title(this, "Steering wheel buttons"));
+        swc.addView(Ui.text(this,
+                "The guided test walks you through every button with the headlights off and on, and "
+                + "sends the results to Claude. Live readings shows the raw button lines.", 15, Ui.MUTED, false));
+        LinearLayout r = Ui.row(this);
+        r.setPadding(0, Ui.dp(this, 12), 0, 0);
+        r.addView(Ui.button(this, "Guided button test",
+                v -> startActivity(new Intent(this, WizardActivity.class))), Ui.gapRight(this));
+        r.addView(Ui.button(this, "Live readings",
+                v -> startActivity(new Intent(this, DiagActivity.class))));
+        swc.addView(r);
+        root.addView(swc);
+
+        // Updates and remote
+        LinearLayout upd = Ui.card(this);
+        upd.addView(Ui.title(this, "Updates over wifi"));
+        upd.addView(Ui.text(this,
+                "Truck Tools updates itself from your repo. No more USB stick after this version.",
+                15, Ui.MUTED, false));
+        LinearLayout ur = Ui.row(this);
+        ur.setPadding(0, Ui.dp(this, 12), 0, 0);
+        ur.addView(Ui.button(this, "Updates and remote",
+                v -> startActivity(new Intent(this, UpdatesActivity.class))));
+        upd.addView(ur);
+        root.addView(upd);
+
+        TextView ver = Ui.text(this, "Version " + BuildInfo.version(this), 12, Ui.MUTED, false);
+        root.addView(ver);
+        return scroll;
+    }
+
+    private void label() {
+        dayLabel.setText("Day level: " + prefs.dayLevel());
+        nightLabel.setText("Night level: " + prefs.nightLevel());
+        refresh();
+        if (prefs.autoOn()) AutoBrightnessService.start(this); // re-applies now
+    }
+
+    private interface IntConsumer { void accept(int v); }
+
+    private SeekBar slider(int value, IntConsumer onDone) {
+        SeekBar s = new SeekBar(this);
+        s.setMax(100);
+        s.setProgress(value);
+        s.setMinimumHeight(Ui.dp(this, 48));
+        s.setPadding(Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12));
+        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int v, boolean user) {}
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) { onDone.accept(sb.getProgress()); }
+        });
+        return s;
+    }
+}

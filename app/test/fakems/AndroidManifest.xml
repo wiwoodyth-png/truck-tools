@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.syu.ms" android:versionCode="1" android:versionName="fake">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="17" />
+    <application android:label="FakeMs">
+        <service android:name=".FakeToolkitService">
+            <intent-filter><action android:name="com.syu.ms.toolkit" /></intent-filter>
+        </service>
+    </application>
+</manifest>

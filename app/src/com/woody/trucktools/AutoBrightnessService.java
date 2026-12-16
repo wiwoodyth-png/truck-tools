@@ -1,0 +1,265 @@
+package com.woody.trucktools;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.Log;
+
+/**
+ * Sets the screen level from the sun's height every minute.
+ *
+ * It sends the same command the stock brightness slider sends (main module, cmd 10, 0..100),
+ * so it works inside whatever min/max the backlight range is set to. The stock system may
+ * jump to its own day or night level when the headlights change, so the level is sent again
+ * right after any headlight change, and once a minute regardless.
+ *
+ * Manual override: if the brightness changes and it was not us (the pull-down slider, the stock
+ * sidebar, the stock settings), auto brightness holds off and leaves that level alone until the
+ * truck is turned off (screen off, or the unit sleeping for 5+ minutes), then follows the sun
+ * again. The level changes the stock system makes on its own when the headlights switch are
+ * ignored, and so is the echo of our own command.
+ */
+public class AutoBrightnessService extends Service {
+
+    static final String TAG = "TruckTools";
+    private static final long TICK_MS = 60_000;
+    private static final int REMOTE_EVERY_TICKS = 30;
+    private static final long LOCATION_EVERY_MS = 30 * 60_000;
+    private static final int NOTE_ID = 1;
+
+    /** Last values, for the main screen to show. */
+    static volatile double lastElevation = Double.NaN;
+    static volatile int lastSentLevel = -1;
+    /** True while the person's own brightness choice is being respected. */
+    static volatile boolean manualHold;
+    static volatile int manualLevel = -1;
+
+    private long lastSentAt, lastLampChangeAt, lastTickAt;
+    private boolean sawFirstLevel;
+    private Toolkit.Registration levelReg;
+    private android.content.BroadcastReceiver screenOff;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Toolkit toolkit;
+    private Prefs settings;
+    private Toolkit.Registration lampReg;
+    private int lastLamp = -1;
+
+    static void start(Context c) {
+        Intent i = new Intent(c, AutoBrightnessService.class);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+    }
+
+    static void stop(Context c) {
+        c.stopService(new Intent(c, AutoBrightnessService.class));
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        settings = new Prefs(this);
+        startForeground(NOTE_ID, buildNotification());
+        toolkit = new Toolkit(this);
+        toolkit.setConnectionListener(new Toolkit.ConnectionListener() {
+            @Override
+            public void onConnectionChanged(boolean connected) {
+                if (connected) apply(true);
+            }
+        });
+        toolkit.bind();
+        lampReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
+            @Override
+            public void onUpdate(int module, int code, int[] ints) {
+                int lamp = ints != null && ints.length > 0 ? ints[0] : -1;
+                if (lamp != lastLamp) {
+                    lastLamp = lamp;
+                    lastLampChangeAt = System.currentTimeMillis();
+                    // Let the stock day/night switch finish, then put our level back.
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() { apply(true); }
+                    }, 1500);
+                }
+            }
+        });
+        levelReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_BRIGHT_LEVEL, new Toolkit.Listener() {
+            @Override
+            public void onUpdate(int module, int code, int[] ints) {
+                if (ints == null || ints.length == 0) return;
+                onLevelReported(ints[0]);
+            }
+        });
+        screenOff = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) { endManualHold("screen off"); }
+        };
+        registerReceiver(screenOff, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF));
+        requestLocation();
+        handler.post(tick);
+    }
+
+    /** Called whenever the core service reports the brightness level. */
+    private void onLevelReported(int level) {
+        long now = System.currentTimeMillis();
+        if (!sawFirstLevel) { sawFirstLevel = true; return; }        // the starting value
+        if (Math.abs(level - lastSentLevel) <= 1) return;            // our own command
+        if (now - lastSentAt < 3000) return;                          // still settling after ours
+        if (now - lastLampChangeAt < 5000) return;                    // stock day/night switch
+        if (!settings.autoOn()) return;
+        manualHold = true;
+        manualLevel = level;
+        Log.i(TAG, "manual brightness " + level + "; holding until the truck turns off");
+    }
+
+    static void endManualHold(String why) {
+        if (manualHold) Log.i(TAG, "back to sun brightness (" + why + ")");
+        manualHold = false;
+        manualLevel = -1;
+    }
+
+    /** From the main screen: stop holding the manual level and follow the sun now. */
+    static void resumeSun(Context c) {
+        endManualHold("asked on screen");
+        start(c);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        apply(true);
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        try {
+            ((LocationManager) getSystemService(LOCATION_SERVICE)).removeUpdates(locationListener);
+        } catch (SecurityException ignored) {
+        }
+        toolkit.unregister(lampReg);
+        toolkit.unregister(levelReg);
+        try { unregisterReceiver(screenOff); } catch (Exception ignored) {}
+        toolkit.unbind();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private final Runnable tick = new Tick();
+
+    // Named classes rather than anonymous ones in field initialisers: d8 8.2 crashes on those.
+    private final class Tick implements Runnable {
+        private int ticks;
+
+        @Override
+        public void run() {
+            long now = System.currentTimeMillis();
+            // A long gap between ticks means the unit slept (truck off): forget the manual level.
+            if (lastTickAt != 0 && now - lastTickAt > 5 * 60_000) endManualHold("unit slept");
+            lastTickAt = now;
+            apply(false);
+            // Backup for the scheduled job: check the update channel every 30 minutes from here
+            // too (first time one minute after start), in case the unit's job scheduler holds
+            // the job back.
+            if (ticks % REMOTE_EVERY_TICKS == 1) {
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            com.woody.trucktools.remote.RemoteJob.cycle(getApplicationContext(), null);
+                        } catch (Throwable t) {
+                            Log.w(TAG, "remote cycle from service failed", t);
+                        }
+                    }
+                }, "remote-cycle-svc").start();
+            }
+            ticks++;
+            handler.postDelayed(this, TICK_MS);
+        }
+    }
+
+    private void apply(boolean force) {
+        if (!settings.autoOn()) return; // the service keeps running for updates and reports
+        if (manualHold) return;          // the person chose a level; leave it until truck off
+        double elev = Sun.elevation(System.currentTimeMillis(), settings.lat(), settings.lon());
+        int level = Sun.level(elev, settings.nightLevel(), settings.dayLevel(), -6, 10);
+        lastElevation = elev;
+        if (force || level != lastSentLevel) {
+            if (toolkit.cmd(Toolkit.MODULE_MAIN, Fyt.MAIN_C_BRIGHT_LEVEL, level)) {
+                lastSentLevel = level;
+                lastSentAt = System.currentTimeMillis();
+                Log.i(TAG, String.format("sun %.1f deg -> level %d", elev, level));
+            }
+        }
+    }
+
+    // ---- location ------------------------------------------------------------------
+
+    private void requestLocation() {
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            return; // stays on the last fix, or San Francisco
+        }
+        LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+        try {
+            for (String provider : lm.getProviders(true)) {
+                Location l = lm.getLastKnownLocation(provider);
+                if (l != null && l.getTime() > settings.fixTime()) save(l);
+            }
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, LOCATION_EVERY_MS, 5000f,
+                        locationListener, Looper.getMainLooper());
+            }
+        } catch (SecurityException | IllegalArgumentException e) {
+            Log.w(TAG, "location unavailable", e);
+        }
+    }
+
+    private void save(Location l) {
+        settings.setFix(l.getLatitude(), l.getLongitude(), l.getTime());
+    }
+
+    private final LocationListener locationListener = new Fix();
+
+    private final class Fix implements LocationListener {
+        @Override public void onLocationChanged(Location l) { save(l); }
+        @Override public void onStatusChanged(String p, int s, Bundle b) {}
+        @Override public void onProviderEnabled(String p) {}
+        @Override public void onProviderDisabled(String p) {}
+    }
+
+    // ---- notification --------------------------------------------------------------
+
+    private Notification buildNotification() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel(
+                    "auto", "Truck Tools", NotificationManager.IMPORTANCE_MIN));
+            b = new Notification.Builder(this, "auto");
+        } else {
+            b = new Notification.Builder(this).setPriority(Notification.PRIORITY_MIN);
+        }
+        PendingIntent open = PendingIntent.getActivity(this, 0,
+                new Intent(this, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT);
+        return b.setSmallIcon(R.drawable.ic_sun)
+                .setContentTitle("Truck Tools running")
+                .setContentText("Brightness and updates")
+                .setContentIntent(open)
+                .setOngoing(true)
+                .build();
+    }
+}

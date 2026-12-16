@@ -1,0 +1,112 @@
+package com.woody.trucktools.remote;
+
+import android.content.Context;
+import android.os.Build;
+import android.util.Base64;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Sends information out of the truck. The unit sits behind the phone's hotspot, so nothing can
+ * connect in; instead it uploads files to the PRIVATE repo truck-tools-reports with a token
+ * scoped to that repo only. Every report is also kept on the unit (files/reports/), so nothing is
+ * lost while there is no token or no signal; queued reports are sent on the next check.
+ */
+public final class Reporter {
+    private final Context ctx;
+    private final RemoteConfig config;
+
+    public Reporter(Context ctx) {
+        this.ctx = ctx.getApplicationContext();
+        this.config = new RemoteConfig(ctx);
+    }
+
+    public boolean canUpload() {
+        return config.token() != null;
+    }
+
+    public static String stamp() {
+        return new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
+    }
+
+    /** What the unit is and how the app is doing. */
+    public String snapshot() {
+        UpdateManager um = new UpdateManager(ctx);
+        return "Truck Tools report " + stamp() + "\n"
+                + "app versionCode " + um.installedVersionCode() + "\n"
+                + "android " + Build.VERSION.RELEASE + " (sdk " + Build.VERSION.SDK_INT + ")\n"
+                + "device " + Build.MANUFACTURER + " " + Build.MODEL + " / " + Build.DEVICE + "\n"
+                + "build " + Build.DISPLAY + "\n"
+                + "last check " + config.lastStatus() + "\n";
+    }
+
+    /** Recent log lines from this app, crashes, and the stock FYT services. */
+    public String logcat() {
+        return Shell.run(new String[]{"logcat", "-d", "-t", "600",
+                "TruckTools:V", "AndroidRuntime:E", "*:S"}, 15_000);
+    }
+
+    /** Keeps a report on the unit until it can be sent. */
+    public void queue(String name, String content) {
+        File dir = new File(ctx.getFilesDir(), "reports");
+        if (!dir.isDirectory()) dir.mkdirs();
+        try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Queues a report and tries to send everything queued. */
+    public void report(String name, String content) {
+        queue(name, content);
+        flush();
+    }
+
+    /** How many reports are waiting on the unit. */
+    public int queued() {
+        File[] f = new File(ctx.getFilesDir(), "reports").listFiles();
+        return f == null ? 0 : f.length;
+    }
+
+    /** Uploads queued reports, deleting each one that the repo accepted. */
+    public void flush() {
+        if (!canUpload()) return;
+        File dir = new File(ctx.getFilesDir(), "reports");
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                if (upload(f.getName(), Net.readAll(in)) == null) f.delete();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** PUTs one file into reports/<device>/ in the private repo. Returns an error or null. */
+    String upload(String name, byte[] content) {
+        String token = config.token();
+        if (token == null) return "no token";
+        try {
+            String url = "https://api.github.com/repos/" + Remote.OWNER + "/" + Remote.REPORTS_REPO
+                    + "/contents/reports/" + Build.SERIAL + "/" + name;
+            JSONObject body = new JSONObject();
+            body.put("message", "report " + name);
+            body.put("branch", Remote.BRANCH);
+            body.put("content", Base64.encodeToString(content, Base64.NO_WRAP));
+            Net.Response r = Net.send("PUT", url, token, "application/vnd.github+json",
+                    body.toString().getBytes(StandardCharsets.UTF_8));
+            if (r.code == 401 || r.code == 403) return "token refused (" + r.code + ")";
+            return r.code == 200 || r.code == 201 ? null : "upload answered " + r.code;
+        } catch (Exception e) {
+            return UpdateManager.describe(e);
+        }
+    }
+}
