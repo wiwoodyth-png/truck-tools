@@ -53,6 +53,22 @@ platform 27 plus build-tools 36.1 from dl.google.com (34's d8 crashes on JDK 21 
 Republish the manifest with the same version code and a commands file. Each command needs a new
 unique `id`; ids already run are ignored. Ops: `report`, `logs`, `shell` (args.cmd, args.seconds
 up to 300), `swc_table` (args.seconds), `settings` (args.day, args.night, args.auto), `noop`.
+From 0.3.0: `toolkit` (args.module, args.cmd, args.ints, args.strs, args.listen, args.seconds up
+to 30: one command to com.syu.ms with the updates heard around it) and `module_dump`
+(args.modules, args.maxCode, args.seconds: read-only snapshot of every update code).
+`--commands` run on every version; `--more-commands` only on 0.3.0+, so a manifest that upgrades
+an older build can carry commands for the new one. Commands run BEFORE an install in the same
+check, so commands that need a new version must go in `--more-commands` or a later republish.
+raw.githubusercontent.com caches for up to 5 minutes: a republish reaches the truck 0 to 5
+minutes later.
+
+## Updates ask first (0.3.0 and later)
+
+A newer version downloads and verifies by itself, then waits on the Updates screen (and a
+notification) for Woody to tap Install now. While it waits, Truck Tools sets the global setting
+`trucktools_rescue_stuck_min` to 10080 so Rescue does not install it behind his back, and back to
+180 afterwards. `publish.py --force` sets a signed `force` flag that installs without asking:
+emergencies only (a broken prompt must never trap a fix). Plan B always asks (Android's prompt).
 The truck picks commands up within about 30 minutes, or straight away when the app is opened.
 
 ## Read what the truck sent

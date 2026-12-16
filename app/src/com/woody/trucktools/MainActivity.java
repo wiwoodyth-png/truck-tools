@@ -196,8 +196,12 @@ public class MainActivity extends Activity {
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));
         upd.addView(Ui.text(this,
-                "Truck Tools updates itself from your repo. No more USB stick after this version.",
+                "Truck Tools updates from your repo over wifi. New versions wait for you to tap Install.",
                 15, Ui.MUTED, false));
+        String pending = new com.woody.trucktools.remote.UpdateManager(this).pendingName();
+        if (pending != null) {
+            upd.addView(Ui.text(this, "Version " + pending + " is ready to install.", 16, Ui.WARN, true));
+        }
         LinearLayout ur = Ui.row(this);
         ur.setPadding(0, Ui.dp(this, 12), 0, 0);
         ur.addView(Ui.button(this, "Updates and remote",

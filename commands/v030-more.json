@@ -1,0 +1,6 @@
+[
+ {"id":"2026-12-16-g1-module-dump","op":"module_dump","args":{"modules":[0,4,10],"maxCode":120,"seconds":5}},
+ {"id":"2026-12-16-g2-steer-detect-off","op":"toolkit","args":{"module":10,"cmd":2,"ints":[0],"listen":[0,1,2,3,4,5,6],"seconds":4}},
+ {"id":"2026-12-16-g3-steer-log","op":"shell","args":{"cmd":"logcat -d -v time -s Steer:V TruckTools:V | tail -n 300"}},
+ {"id":"2026-12-16-g4-swc","op":"swc_table","args":{"seconds":5}}
+]

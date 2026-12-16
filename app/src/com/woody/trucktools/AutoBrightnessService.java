@@ -54,6 +54,7 @@ public class AutoBrightnessService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Toolkit toolkit;
+    private boolean steerReset;
     private Prefs settings;
     private Toolkit.Registration lampReg;
     private int lastLamp = -1;
@@ -76,6 +77,14 @@ public class AutoBrightnessService extends Service {
         toolkit.setConnectionListener(new Toolkit.ConnectionListener() {
             @Override
             public void onConnectionChanged(boolean connected) {
+                if (connected && !steerReset) {
+                    // Once per start (boot or app start): make sure the wheel is not left in the
+                    // MCU's learning (detect) mode, where its buttons stop controlling the radio.
+                    // The stock learning screen sends exactly this when it closes.
+                    steerReset = true;
+                    toolkit.cmd(Toolkit.MODULE_STEER, Fyt.STEER_C_DETECT, 0);
+                    android.util.Log.i("TruckTools", "steering wheel detect mode switched off at start");
+                }
                 if (connected) apply(true);
             }
         });

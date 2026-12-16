@@ -35,6 +35,7 @@ import java.util.List;
 public final class Toolkit implements ServiceConnection {
 
     public static final int MODULE_MAIN = 0;
+    public static final int MODULE_SOUND = 4;
     public static final int MODULE_STEER = 10;
 
     private static final String TAG = "TruckTools";
@@ -45,6 +46,11 @@ public final class Toolkit implements ServiceConnection {
     public interface Listener {
         /** code and ints exactly as the core service sent them. ints may be null. */
         void onUpdate(int module, int code, int[] ints);
+    }
+
+    /** Also receives the float and string parts of an update (module_dump needs them). */
+    public interface FullListener extends Listener {
+        void onUpdateFull(int module, int code, int[] ints, float[] flts, String[] strs);
     }
 
     public interface ConnectionListener {
@@ -127,6 +133,11 @@ public final class Toolkit implements ServiceConnection {
 
     /** Sends a command. Silently does nothing while disconnected. */
     public boolean cmd(int module, int code, int... ints) {
+        return cmdFull(module, code, ints, null, null);
+    }
+
+    /** Sends a command with all three parts. Silently does nothing while disconnected. */
+    public boolean cmdFull(int module, int code, int[] ints, float[] flts, String[] strs) {
         IBinder m = module(module);
         if (m == null) return false;
         Parcel data = Parcel.obtain();
@@ -135,8 +146,8 @@ public final class Toolkit implements ServiceConnection {
             data.writeInterfaceToken(D_MODULE);
             data.writeInt(code);
             data.writeIntArray(ints);
-            data.writeFloatArray(null);
-            data.writeStringArray(null);
+            data.writeFloatArray(flts);
+            data.writeStringArray(strs);
             m.transact(1, data, reply, IBinder.FLAG_ONEWAY);
             return true;
         } catch (RemoteException e) {
@@ -246,12 +257,16 @@ public final class Toolkit implements ServiceConnection {
             data.enforceInterface(D_CALLBACK);
             final int updateCode = data.readInt();
             final int[] ints = data.createIntArray();
-            data.createFloatArray();
-            data.createStringArray();
+            final float[] flts = data.createFloatArray();
+            final String[] strs = data.createStringArray();
             main.post(new Runnable() {
                 @Override
                 public void run() {
-                    listener.onUpdate(module, updateCode, ints);
+                    if (listener instanceof FullListener) {
+                        ((FullListener) listener).onUpdateFull(module, updateCode, ints, flts, strs);
+                    } else {
+                        listener.onUpdate(module, updateCode, ints);
+                    }
                 }
             });
             return true;

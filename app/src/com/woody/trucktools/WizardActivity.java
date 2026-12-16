@@ -83,7 +83,7 @@ public class WizardActivity extends Activity {
         Arrays.fill(now, 255);
         setContentView(build());
         toolkit = new Toolkit(this);
-        toolkit.setConnectionListener(c -> { if (c) detect(true); });
+        toolkit.setConnectionListener(c -> { if (c && running) detect(true); });
         toolkit.register(Toolkit.MODULE_STEER, Fyt.STEER_U_SCAN_ADC, (m, code, ints) -> {
             if (ints != null && ints.length >= 2 && ints[0] >= 0 && ints[0] < CH) now[ints[0]] = ints[1];
             showLive();
@@ -101,7 +101,6 @@ public class WizardActivity extends Activity {
         showIntro();
     }
 
-    @Override protected void onResume() { super.onResume(); detect(true); }
 
     @Override
     protected void onPause() {
@@ -147,6 +146,7 @@ public class WizardActivity extends Activity {
             testStart = System.currentTimeMillis();
         }
         running = true;
+        detect(true);
         actionButton.setVisibility(android.view.View.GONE);
         step = firstStep;
         beginPhase("rest");
@@ -240,9 +240,23 @@ public class WizardActivity extends Activity {
     /** For each button and round: which lines moved, from what to what. */
     private String analyse() {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format(Locale.US, "%-10s %-10s %s%n", "Button", "Headlights", "What moved (line: at rest -> held)"));
+        // The baseline is the idle reading across the whole round, not just this button's rest
+        // window: a quick finger can press before the rest window ends (16 Dec: Vol- read as
+        // "nothing moved" because rest and hold were both pressed values).
+        int[][] idle = {roundIdle(0), roundIdle(1)};
+        for (int r = 0; r < 2; r++) {
+            if (idle[r] == null) continue;
+            StringBuilder noisy = new StringBuilder();
+            for (int c = 0; c < CH; c++) if (noisy(r, c, idle[r][c])) noisy.append(c + 1).append(' ');
+            sb.append(r == 0 ? "Headlights off" : "Headlights on").append(": idle ")
+                    .append(Arrays.toString(idle[r]))
+                    .append(noisy.length() > 0 ? "   unsteady lines: " + noisy.toString().trim() : "").append('\n');
+        }
+        sb.append('\n');
+        sb.append(String.format(Locale.US, "%-10s %-10s %s%n", "Button", "Headlights", "What moved (line: idle -> held)"));
         for (int s = 0; s < 2 * BUTTONS.length; s++) {
-            int[] rest = median(s, "rest");
+            int r = s < BUTTONS.length ? 0 : 1;
+            int[] rest = idle[r];
             int[] held = medianLate(s);
             if (rest == null || held == null) continue;
             StringBuilder moved = new StringBuilder();
@@ -252,7 +266,7 @@ public class WizardActivity extends Activity {
                 }
             }
             int lampSeen = lampDuring(s);
-            boolean roundOn = s >= BUTTONS.length;
+            boolean roundOn = r == 1;
             String note = roundOn && lampSeen == 0 ? " (unit saw OFF)"
                     : !roundOn && lampSeen == 1 ? " (unit saw ON)" : "";
             sb.append(String.format(Locale.US, "%-10s %-10s %s%n", SHORT[s % BUTTONS.length],
@@ -260,6 +274,26 @@ public class WizardActivity extends Activity {
                     moved.length() == 0 ? "NOTHING moved on any line" : moved.toString().trim()));
         }
         return sb.toString();
+    }
+
+    /** Median of every rest sample in a round (0 = lights off, 1 = lights on). */
+    private int[] roundIdle(int round) {
+        List<int[]> rows = new ArrayList<>();
+        for (Sample x : samples) {
+            if ((x.step < BUTTONS.length ? 0 : 1) == round && x.phase.equals("rest")) rows.add(x.v);
+        }
+        return medianOf(rows);
+    }
+
+    /** A line is unsteady when over a quarter of its rest samples sit far from its idle value. */
+    private boolean noisy(int round, int c, int idleValue) {
+        int n = 0, far = 0;
+        for (Sample x : samples) {
+            if ((x.step < BUTTONS.length ? 0 : 1) != round || !x.phase.equals("rest")) continue;
+            n++;
+            if (Math.abs(x.v[c] - idleValue) >= MOVED) far++;
+        }
+        return n > 0 && far * 4 > n;
     }
 
     private int[] median(int s, String p) {

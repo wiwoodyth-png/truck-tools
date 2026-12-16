@@ -43,6 +43,9 @@ def main() -> int:
     ap.add_argument("--notes", default="")
     ap.add_argument("--commands", help="JSON file holding a list of commands")
     ap.add_argument("--token-sealed", help="report token sealed with tools/seal.py")
+    ap.add_argument("--more-commands", help="JSON list of commands only 0.3.0 and later run (0.2.0 ignores them)")
+    ap.add_argument("--force", action="store_true",
+                    help="emergency only: install without waiting for Woody to tap Install (0.3.0 and later)")
     a = ap.parse_args()
 
     for path in [a.apk] + ([a.apk_alt] if a.apk_alt else []):
@@ -68,9 +71,14 @@ def main() -> int:
         with open(a.apk_alt, "rb") as f:
             manifest["app"]["apkAlt"] = rel_b
             manifest["app"]["sha256Alt"] = hashlib.sha256(f.read()).hexdigest()
+    if a.force:
+        manifest["app"]["force"] = True
     if a.commands:
         with open(a.commands) as f:
             manifest["commands"] = json.load(f)
+    if a.more_commands:
+        with open(a.more_commands) as f:
+            manifest["moreCommands"] = json.load(f)
     if a.token_sealed:
         manifest["token"] = a.token_sealed
 
@@ -80,7 +88,7 @@ def main() -> int:
     with open(os.path.join(a.channel, "manifest.json.sig"), "w") as f:
         f.write(sign(body, a.key) + "\n")
     print(f"channel written: version {a.name} (code {a.code}), sha256 {digest[:16]}…, "
-          f"plan B {'included' if a.apk_alt else 'MISSING'}, {len(manifest['commands'])} command(s)")
+          f"plan B {'included' if a.apk_alt else 'MISSING'}, {len(manifest['commands'])} command(s), {len(manifest.get('moreCommands', []))} for 0.3.0+")
     return 0
 
 

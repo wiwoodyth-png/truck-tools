@@ -20,6 +20,11 @@ import com.woody.trucktools.Prefs;
  *              this is the "remote in" path: look at files, settings, processes, the stock apps
  *   settings   args.day / args.night (0-100), args.auto (true/false); applied once
  *   swc_table  learned steering wheel values, headlight state, brightness level (no detect mode)
+ *   toolkit    args.module, optional args.cmd with args.ints / args.strs, args.listen (update
+ *              codes), args.seconds (max 30): sends one command to the stock core service and
+ *              reports every update heard on the listened codes before and after it
+ *   module_dump args.modules (default [0, 4, 10]), args.maxCode (default 120), args.seconds:
+ *              the current value of every update code of those modules (read-only)
  *   noop       nothing, used to test the pipe
  */
 public final class CommandRunner {
@@ -72,6 +77,10 @@ public final class CommandRunner {
             }
             case "swc_table":
                 return swcTable(a.optLong("seconds", 4));
+            case "toolkit":
+                return toolkitOp(a);
+            case "module_dump":
+                return moduleDump(a);
             case "noop":
                 return "ok";
             default:
@@ -104,6 +113,112 @@ public final class CommandRunner {
         sb.append("learned keys (index, value; 50 = not learned):\n");
         for (java.util.Map.Entry<Integer, Integer> e : learned.entrySet()) {
             sb.append("  ").append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static int[] ints(JSONArray a) {
+        if (a == null) return null;
+        int[] r = new int[a.length()];
+        for (int i = 0; i < r.length; i++) r[i] = a.optInt(i);
+        return r;
+    }
+
+    private static String[] strs(JSONArray a) {
+        if (a == null) return null;
+        String[] r = new String[a.length()];
+        for (int i = 0; i < r.length; i++) r[i] = a.optString(i);
+        return r;
+    }
+
+    private static String fmt(int[] ints, float[] flts, String[] strs) {
+        StringBuilder b = new StringBuilder();
+        b.append(java.util.Arrays.toString(ints));
+        if (flts != null && flts.length > 0) b.append(" f=").append(java.util.Arrays.toString(flts));
+        if (strs != null && strs.length > 0) b.append(" s=").append(java.util.Arrays.toString(strs));
+        return b.toString();
+    }
+
+    private static boolean waitConnected(com.woody.trucktools.Toolkit tk) {
+        for (int i = 0; i < 50 && !tk.isConnected(); i++) {
+            try { Thread.sleep(100); } catch (InterruptedException e) { return false; }
+        }
+        return tk.isConnected();
+    }
+
+    /** One command to the core service, with everything heard on the listened codes around it. */
+    private String toolkitOp(JSONObject a) {
+        final int module = a.optInt("module", -1);
+        if (module < 0) return "no module given";
+        final long t0 = System.currentTimeMillis();
+        final StringBuffer log = new StringBuffer();
+        com.woody.trucktools.Toolkit tk = new com.woody.trucktools.Toolkit(ctx);
+        if (!tk.bind()) return "com.syu.ms not found on this unit";
+        if (!waitConnected(tk)) { tk.unbind(); return "could not connect to com.syu.ms"; }
+        int[] listen = ints(a.optJSONArray("listen"));
+        if (listen != null) {
+            for (int code : listen) {
+                tk.register(module, code, new com.woody.trucktools.Toolkit.FullListener() {
+                    @Override public void onUpdate(int m, int c, int[] i) { onUpdateFull(m, c, i, null, null); }
+                    @Override public void onUpdateFull(int m, int c, int[] i, float[] f, String[] s) {
+                        log.append(String.format(java.util.Locale.US, "+%5d ms  update %d/%d %s%n",
+                                System.currentTimeMillis() - t0, m, c, fmt(i, f, s)));
+                    }
+                });
+            }
+        }
+        long seconds = Math.min(Math.max(a.optLong("seconds", 4), 1), 30);
+        try { Thread.sleep(1000); } catch (InterruptedException ignored) { }
+        String sent = "no command sent (listen only)";
+        if (a.has("cmd")) {
+            int code = a.optInt("cmd");
+            int[] i = ints(a.optJSONArray("ints"));
+            String[] s = strs(a.optJSONArray("strs"));
+            boolean ok = tk.cmdFull(module, code, i, null, s);
+            sent = String.format(java.util.Locale.US, "+%5d ms  sent cmd %d/%d %s: %s",
+                    System.currentTimeMillis() - t0, module, code, fmt(i, null, s), ok ? "ok" : "FAILED");
+            log.append(sent).append('\n');
+        }
+        try { Thread.sleep(seconds * 1000); } catch (InterruptedException ignored) { }
+        tk.unbind();
+        return sent + "\n\n" + log;
+    }
+
+    /** The current value of every update code of the given modules. Read-only. */
+    private String moduleDump(JSONObject a) {
+        int[] mods = ints(a.optJSONArray("modules"));
+        if (mods == null) mods = new int[]{0, 4, 10};
+        int maxCode = Math.min(Math.max(a.optInt("maxCode", 120), 1), 400);
+        long seconds = Math.min(Math.max(a.optLong("seconds", 4), 2), 30);
+        final java.util.TreeMap<String, String> last = new java.util.TreeMap<>();
+        final java.util.TreeMap<String, Integer> count = new java.util.TreeMap<>();
+        com.woody.trucktools.Toolkit tk = new com.woody.trucktools.Toolkit(ctx);
+        if (!tk.bind()) return "com.syu.ms not found on this unit";
+        if (!waitConnected(tk)) { tk.unbind(); return "could not connect to com.syu.ms"; }
+        for (int m : mods) {
+            for (int code = 0; code < maxCode; code++) {
+                tk.register(m, code, new com.woody.trucktools.Toolkit.FullListener() {
+                    @Override public void onUpdate(int mm, int c, int[] i) { onUpdateFull(mm, c, i, null, null); }
+                    @Override public void onUpdateFull(int mm, int c, int[] i, float[] f, String[] s) {
+                        String k = String.format(java.util.Locale.US, "%02d/%03d", mm, c);
+                        synchronized (last) {
+                            String v = fmt(i, f, s);
+                            if (v.length() > 2000) v = v.substring(0, 2000) + "...";
+                            last.put(k, v);
+                            Integer n = count.get(k);
+                            count.put(k, n == null ? 1 : n + 1);
+                        }
+                    }
+                });
+            }
+        }
+        try { Thread.sleep(seconds * 1000); } catch (InterruptedException ignored) { }
+        tk.unbind();
+        StringBuilder sb = new StringBuilder("module/code  times heard  last value\n");
+        synchronized (last) {
+            for (java.util.Map.Entry<String, String> e : last.entrySet()) {
+                sb.append(e.getKey()).append("  x").append(count.get(e.getKey())).append("  ").append(e.getValue()).append('\n');
+            }
         }
         return sb.toString();
     }

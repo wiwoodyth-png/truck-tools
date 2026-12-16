@@ -109,6 +109,104 @@ public final class UpdateManager {
         }
     }
 
+    // ---- ask first (from 0.3.0) ------------------------------------------------------------
+
+    static final String PREFS = "pending";
+    /** Rescue (on the USB stick, never updated) reads this; it is its grace period in minutes. */
+    static final String RESCUE_HOLD = "trucktools_rescue_stuck_min";
+
+    /** Version name of an update that is downloaded, verified and waiting for Woody's OK, or null. */
+    public String pendingName() {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int code = sp.getInt("code", 0);
+        if (code <= installedVersionCode() || !pendingFile().exists()) return null;
+        return sp.getString("name", "?");
+    }
+
+    private java.io.File pendingFile() {
+        return new java.io.File(ctx.getFilesDir(), "pending.apk");
+    }
+
+    /** Downloads and verifies the newer version, keeps it, and waits for Woody. Never installs. */
+    public Result prepare(Progress p, Manifest m) {
+        boolean system = android.os.Process.myUid() == android.os.Process.SYSTEM_UID;
+        String path = system ? m.apkPath : m.apkAltPath;
+        String want = system ? m.apkSha256 : m.apkAltSha256;
+        if (path.isEmpty() || want.isEmpty()) return Result.fail("This version has no build for this kind of install yet.");
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        try {
+            java.io.File f = pendingFile();
+            boolean have = f.exists() && sp.getInt("code", 0) == m.appVersionCode
+                    && want.equalsIgnoreCase(sp.getString("sha", ""));
+            if (!have) {
+                p.say("Downloading " + m.appVersionName + "…");
+                Net.Response apk = Net.get(Remote.channelBase(ctx) + path, null, null);
+                if (apk.code != 200) return Result.fail("Download answered " + apk.code + ".");
+                if (!Crypto.sha256Hex(apk.body).equalsIgnoreCase(want)) {
+                    return Result.fail("Downloaded file does not match the signed manifest. Not kept.");
+                }
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+                    out.write(apk.body);
+                }
+                sp.edit().putInt("code", m.appVersionCode).putString("name", m.appVersionName)
+                        .putString("sha", want).putString("notes", m.notes).commit();
+            }
+            holdRescue(true);
+            p.say("Version " + m.appVersionName + " is ready. Tap Install now when the truck can stay on for a minute.");
+            return new Result(m, true, false, null);
+        } catch (Exception e) {
+            Log.w(TAG, "update download failed", e);
+            return Result.fail("Download failed: " + describe(e));
+        }
+    }
+
+    /** Installs the waiting update after checking it again. Called when Woody taps Install now. */
+    public Result installPending(Progress p) {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        java.io.File f = pendingFile();
+        if (pendingName() == null) return Result.fail("No update is waiting.");
+        try {
+            byte[] apk;
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                apk = Net.readAll(in);
+            }
+            if (!Crypto.sha256Hex(apk).equalsIgnoreCase(sp.getString("sha", ""))) {
+                f.delete();
+                return Result.fail("The saved update did not check out. It will download again.");
+            }
+            p.say("Installing " + sp.getString("name", "") + "… keep the truck on.");
+            install(apk);
+            return new Result(null, true, true, null);
+        } catch (Exception e) {
+            Log.w(TAG, "pending install failed", e);
+            return Result.fail("Install failed: " + describe(e));
+        }
+    }
+
+    /** Clears a waiting update that is no longer newer (installed, or withdrawn from the channel). */
+    public void clearPendingIfStale(Manifest m) {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int code = sp.getInt("code", 0);
+        if (code != 0 && (code <= installedVersionCode() || m == null || code > m.appVersionCode)) {
+            pendingFile().delete();
+            sp.edit().clear().commit();
+        }
+        if (pendingName() == null) holdRescue(false);
+    }
+
+    /**
+     * While an update waits for Woody's OK, Rescue must not install it behind his back (it acts
+     * after 3 hours behind). A week's hold keeps it out; its Fix button still works at once.
+     * Only the system build may write this setting; plan B simply skips it.
+     */
+    void holdRescue(boolean hold) {
+        try {
+            android.provider.Settings.Global.putString(ctx.getContentResolver(), RESCUE_HOLD, hold ? "10080" : "180");
+        } catch (Exception e) {
+            Log.i(TAG, "rescue hold not set: " + e);
+        }
+    }
+
     private void install(byte[] apk) throws IOException {
         PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =

@@ -114,9 +114,23 @@ public final class RemoteJob extends JobService {
             }
             new CommandRunner(ctx).runAll(m);
             new Reporter(ctx).flush();
+            um.clearPendingIfStale(m);
             if (!r.newer) {
                 config.setStatus("Up to date (version code " + um.installedVersionCode() + ").");
                 return r;
+            }
+            boolean system = android.os.Process.myUid() == android.os.Process.SYSTEM_UID;
+            if (!m.force && system) {
+                // From 0.3.0: download and check quietly, then wait for Woody to tap Install now.
+                UpdateManager.Result prep = um.prepare(say, m);
+                if (prep.error != null) {
+                    config.setStatus(prep.error);
+                    return prep;
+                }
+                config.setStatus("Version " + m.appVersionName + " is ready to install. Tap Install now "
+                        + "when the truck can stay on for about a minute.");
+                UpdateNotice.show(ctx, m.appVersionName);
+                return prep;
             }
             UpdateManager.Result ins = um.checkAndInstall(say);
             if (ins.error != null) say.say(ins.error);

@@ -32,6 +32,7 @@ public class InstallResultReceiver extends BroadcastReceiver {
         if (status == PackageInstaller.STATUS_SUCCESS) {
             Log.i(TAG, "self-update installed");
             config.setStatus("Updated. Running the new version.");
+            UpdateNotice.clear(ctx);
         } else {
             Log.w(TAG, "self-update failed: " + status + " " + msg);
             config.setStatus("Update failed to install: " + msg);

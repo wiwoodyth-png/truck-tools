@@ -26,6 +26,8 @@ public final class Manifest {
     public String apkAltPath = "";
     public String apkAltSha256 = "";
     public String notes = "";
+    /** Signed emergency flag: install without waiting for Woody's OK (a broken prompt must never trap a fix). */
+    public boolean force;
     public String sealedToken;
     public final List<Command> commands = new ArrayList<>();
 
@@ -47,10 +49,20 @@ public final class Manifest {
             m.apkAltPath = app.optString("apkAlt", "");
             m.apkAltSha256 = app.optString("sha256Alt", "");
             m.notes = app.optString("notes", "");
+            m.force = app.optBoolean("force", false);
         }
         m.sealedToken = o.optString("token", null);
-        JSONArray cmds = o.optJSONArray("commands");
-        if (cmds != null) {
+        // "commands" are read by every version. "moreCommands" are read from 0.3.0 on and ignored by
+        // 0.2.0, so a manifest that upgrades 0.2.0 can carry commands that need the new version:
+        // 0.2.0 runs "commands" and installs, then the new version runs "moreCommands".
+        addCommands(m, o.optJSONArray("commands"));
+        addCommands(m, o.optJSONArray("moreCommands"));
+        return m;
+    }
+
+    private static void addCommands(Manifest m, JSONArray cmds) throws Exception {
+        {
+            if (cmds == null) return;
             for (int i = 0; i < cmds.length(); i++) {
                 JSONObject c = cmds.getJSONObject(i);
                 Command cmd = new Command();
@@ -61,6 +73,5 @@ public final class Manifest {
                 m.commands.add(cmd);
             }
         }
-        return m;
     }
 }
