@@ -1,51 +1,55 @@
-# Truck Tools 0.1.0: putting it on the head unit
+# Truck Tools 0.2.0: the one and only USB install
 
-About 15 minutes in the truck, engine running. You need a USB stick (the one you used for the
-update is fine).
+About 15 minutes in the truck, engine running, parked. After this, every update and every test
+result travels over wifi.
 
 ## Before you go out
 
-1. Copy `TruckTools-0.1.0.apk` from this folder onto the USB stick.
+1. Copy `TruckTools-0.2.0-USB.apk` from this folder onto a USB stick.
 
 ## In the truck
 
-### A. Fix the brightness range first (2 minutes, no app needed)
+### 1. Brightness range (2 minutes)
 
 1. Open **Settings**, then **Factory settings**, and enter **3368**.
-2. Tap the **backlight current adjustment** button. It asks for a second password: try
-   **3368**, and if that is refused, **5768**.
+2. Tap the **backlight current adjustment** button. If it asks for a second password, enter
+   **3368**; if that is refused, **5768**.
 3. Set the minimum to **5** and the maximum to **80**, then save.
 
-### B. Install the app
+### 2. Connect the head unit to your phone's hotspot (once; it remembers)
 
-1. Plug the USB stick into either USB cable.
-2. Open the **File Manager** app, tap **USB1** (or USB2), and tap `TruckTools-0.1.0.apk`.
+1. On the iPhone: **Settings → Personal Hotspot → Allow Others to Join** on.
+2. On the head unit: **Settings → Wi-Fi**, tap your iPhone's name, enter the hotspot password.
+   CarPlay over the cable keeps working at the same time.
+
+### 3. Install the app
+
+1. Plug the USB stick into the empty USB cable.
+2. Open the **File Manager** app, tap **USB1** (or USB2), tap `TruckTools-0.2.0-USB.apk`.
 3. Tap **Install**. If it says installs from this source are blocked, tap **Settings**, turn on
-   **Allow from this source**, go back and tap **Install** again.
-4. Open **Truck Tools** from the app list. Tap **Allow** when it asks for location.
-5. The line under the title should say **Connected to head unit**. If it does not, take a photo
-   of the screen.
+   **Allow from this source**, go back and tap **Install**.
+4. If it says **App not installed**, stop there and tell Claude. That would mean the unit refused
+   the system signature, and there is a backup plan.
+5. If the old Truck Tools 0.1.0 is on the unit, uninstall it first (hold its icon, Uninstall).
 
-### C. Record the steering wheel buttons (5 minutes)
+### 4. Check it reached the internet
 
-1. In Truck Tools, tap **Open diagnostics**. (The wheel may not control the radio while this
-   screen is open. It goes back to normal when you leave it.)
-2. Headlights **off**. Tap **Record to file** and tap **Allow** if asked.
-3. Press and hold each button for about one second, with a two-second gap, in this order:
-   Vol +, Vol -, Seek up, Seek down, Mode, Phone (answer), Hang up, Voice.
-4. Turn the headlights **on** and press the same buttons in the same order.
-5. Tap **Stop recording**, then press Back.
+1. Open **Truck Tools**, scroll down, tap **Updates and remote**, then **Check now**.
+2. It should say **Up to date** and **Remote reports: on**. Claude now gets a check-in report
+   and a snapshot of your steering wheel setup automatically.
 
-### D. Turn on auto brightness
+### 5. Guided button test (3 minutes)
 
-On the main screen, turn on **Auto brightness from the sun**. The day and night sliders set how
-bright it gets at noon and after dark.
+1. Back on the main screen, tap **Guided button test**.
+2. Headlights off, tap **start**. When it says **PRESS AND HOLD**, hold that button until it
+   says let go. It goes through all 8 buttons.
+3. At halfway, turn the headlights on and tap **continue**. Same 8 buttons.
+4. Done. The results go to Claude on their own. You can remove the USB stick.
 
-### E. Bring the recording home
+### 6. Turn on auto brightness
 
-1. In **File Manager**, open **Internal**, then the **TruckTools** folder.
-2. Select both files (`wheel-....csv` and `learned-....txt`), tap **Copy**, open **USB1**, and
-   tap **Paste**.
-3. At home, drop the two files into the `Claude Head Unit` folder on your Mac and tell Claude.
+On the main screen, turn on **Auto brightness from the sun**. Set the **day** and **night**
+sliders to the levels you like; it remembers them. If you change brightness from the pull-down,
+it keeps your choice until the truck is turned off.
 
-If the files are not in Internal/TruckTools, they are in Internal/Android/data/com.woody.trucktools/files.
+That's it. Leave the hotspot on when you drive and the truck will pick up updates by itself.
