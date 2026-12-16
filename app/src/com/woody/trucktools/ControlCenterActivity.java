@@ -94,7 +94,12 @@ public class ControlCenterActivity extends Activity {
         });
         wifiTile = toggle("Wi-Fi", v -> {
             WifiManager w = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (w != null) w.setWifiEnabled(!w.isWifiEnabled());
+            if (w != null) {
+                boolean off = w.isWifiEnabled();
+                w.setWifiEnabled(!off);
+                if (off) android.widget.Toast.makeText(this, "Wi-Fi is off for this drive. Updates and reports "
+                        + "wait. It comes back on the next time the truck starts.", android.widget.Toast.LENGTH_LONG).show();
+            }
             wifiTile.postDelayed(this::refreshToggles, 800);
         });
         btTile = toggle("Bluetooth", v -> {

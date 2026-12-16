@@ -129,28 +129,29 @@ final class AppInstaller {
         return channelBase + url;
     }
 
+    /** Largest file install_app will fetch. Big enough for any streaming app's APK. */
+    static final long MAX_APP_BYTES = 400L * 1024 * 1024;
+
     private static File fetch(String url, String sha, File to, StringBuilder log) throws Exception {
         if (!sha.matches("[0-9a-fA-F]{64}")) throw new IllegalArgumentException("no sha256 for " + url);
-        Net.Response r = null;
-        for (int attempt = 1; ; attempt++) {
+        // Keep 100 MB free beyond the file itself: a full data partition stops updates too.
+        long free = to.getParentFile().getUsableSpace();
+        String got = null;
+        for (int attempt = 1; got == null; attempt++) {
             try {
-                r = Net.get(url, null, null);
-                if (r.code == 200 || attempt >= 3) break;
+                got = Net.download(url, to, Math.min(MAX_APP_BYTES, Math.max(free - 100L * 1024 * 1024, 0)));
             } catch (java.io.IOException e) {
+                to.delete();
                 if (attempt >= 3) throw e;
                 log.append("download try ").append(attempt).append(" failed: ").append(e).append('\n');
+                Thread.sleep(5000L * attempt);
             }
-            Thread.sleep(5000L * attempt);
         }
-        if (r.code != 200) throw new java.io.IOException(url + " answered " + r.code);
-        String got = Crypto.sha256Hex(r.body);
         if (!got.equalsIgnoreCase(sha)) {
+            to.delete();
             throw new java.io.IOException(url + " does not match the signed manifest (got " + got + ")");
         }
-        try (FileOutputStream out = new FileOutputStream(to)) {
-            out.write(r.body);
-        }
-        log.append("downloaded ").append(url).append(" (").append(r.body.length).append(" bytes, sha ok)\n");
+        log.append("downloaded ").append(url).append(" (").append(to.length()).append(" bytes, sha ok)\n");
         return to;
     }
 

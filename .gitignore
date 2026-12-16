@@ -10,3 +10,4 @@ device-secret.bin
 !channel/apk/*.apk
 !channel/apps/*.apk
 *.idsig
+__pycache__/

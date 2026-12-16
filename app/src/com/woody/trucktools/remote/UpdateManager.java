@@ -101,6 +101,7 @@ public final class UpdateManager {
                 return Result.fail("Downloaded file does not match the signed manifest. Not installed.");
             }
             p.say("Installing " + m.appVersionName + "…");
+            holdRescue(false); // see installPending: never leave the week's hold behind an install
             install(apk.body);
             return new Result(m, true, true, null);
         } catch (Exception e) {
@@ -175,6 +176,9 @@ public final class UpdateManager {
                 return Result.fail("The saved update did not check out. It will download again.");
             }
             p.say("Installing " + sp.getString("name", "") + "… keep the truck on.");
+            // Give Rescue its normal 3 hours back BEFORE installing. If the new version turns out
+            // to be broken it can never do this itself, and Rescue would sit out the week's hold.
+            holdRescue(false);
             install(apk);
             return new Result(null, true, true, null);
         } catch (Exception e) {

@@ -60,8 +60,9 @@ public final class Toolkit implements ServiceConnection {
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SparseArray<IBinder> modules = new SparseArray<>();
-    private final List<Registration> registrations = new ArrayList<>();
-    private IBinder toolkit;
+    // Commands run on a worker thread while callbacks arrive on the main thread: both touch this list.
+    private final List<Registration> registrations = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private volatile IBinder toolkit;
     private boolean wantBound;
     private ConnectionListener connectionListener;
 
@@ -101,13 +102,13 @@ public final class Toolkit implements ServiceConnection {
             // was never bound
         }
         toolkit = null;
-        modules.clear();
+        synchronized (modules) { modules.clear(); }
     }
 
     @Override
     public void onServiceConnected(ComponentName name, IBinder service) {
         toolkit = service;
-        modules.clear();
+        synchronized (modules) { modules.clear(); }
         for (Registration r : registrations) {
             sendRegister(r, true);
         }
@@ -117,7 +118,7 @@ public final class Toolkit implements ServiceConnection {
     @Override
     public void onServiceDisconnected(ComponentName name) {
         toolkit = null;
-        modules.clear();
+        synchronized (modules) { modules.clear(); }
         if (connectionListener != null) connectionListener.onConnectionChanged(false);
         if (wantBound) {
             main.postDelayed(new Runnable() {
@@ -211,7 +212,8 @@ public final class Toolkit implements ServiceConnection {
     }
 
     private IBinder module(int id) {
-        IBinder cached = modules.get(id);
+        IBinder cached;
+        synchronized (modules) { cached = modules.get(id); }
         if (cached != null && cached.isBinderAlive()) return cached;
         IBinder t = toolkit;
         if (t == null) return null;
@@ -223,7 +225,7 @@ public final class Toolkit implements ServiceConnection {
             t.transact(1, data, reply, 0);
             reply.readException();
             IBinder m = reply.readStrongBinder();
-            if (m != null) modules.put(id, m);
+            if (m != null) synchronized (modules) { modules.put(id, m); }
             return m;
         } catch (RemoteException | RuntimeException e) {
             Log.w(TAG, "getRemoteModule " + id + " failed", e);

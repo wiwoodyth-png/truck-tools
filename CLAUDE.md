@@ -27,10 +27,18 @@ USB stick, and Woody has said USB is a last resort. Before publishing any update
   Truck Tools wakes it on every check (Android holds alarms back from never-opened apps). If a
   bad update ever bricks Truck Tools' updater, publish a fixed higher version and Rescue installs
   it within about 4 hours, or straight away if Woody opens Rescue and taps Fix.
+  Known limits (audit, 16 Dec 2026): versions before 0.6.1 release the one-week Rescue hold only
+  after the NEW version's first good check, so a version that is broken at start leaves Rescue
+  waiting a week (Fix still works at once); from 0.6.1 the old version releases the hold before it
+  installs. Rescue re-arms its alarm on every wake, so it really checks about every 5 minutes
+  while the unit is on. If Truck Tools is ever uninstalled, Rescue reinstalls it but it stays
+  asleep until opened and has lost the device secret (reports stay off): never uninstall it.
 
 ## Keys (never in this repo)
 
-On Woody's Mac in `~/Downloads/Claude Head Unit/TruckTools/keys/`:
+In the project files folder `truck-tools-keys/` (since 16 Dec 2026; copy into `app/keys/`, which
+is gitignored, to build and sign), with the originals on Woody's Mac in
+`~/Downloads/Claude Head Unit/TruckTools/keys/`:
 `update-key.pem` (signs manifests), `platform.pk8` + `platform.x509.pem` (public AOSP platform
 key, signs APKs), `device-secret.bin` (USB build only), `report-token.sealed`.
 Stage them from the Mac when the session is linked to it. Never commit them.
@@ -45,6 +53,11 @@ python3 -I tools/publish.py --channel ../channel --key <keys>/update-key.pem \
     --apk ../out-channel.apk --apk-alt ../out-channel-b.apk --code <n> --name <x.y.z> --notes "..." \
     --commands <commands.json> --token-sealed "$(cat <keys>/report-token.sealed)"
 ```
+`publish.py` refuses to write a channel when the APK's real version code differs from `--code`
+(the truck would reinstall it at every check), when plan B is missing (`--no-alt` to override on
+purpose), when the code is lower than the live one, or when `--key` is not the key the app trusts.
+`--check-only` runs those checks and writes nothing. Build from a pushed commit, and rerun the
+emulator test on the exact build that will be published.
 Always pass `--token-sealed` so a freshly installed unit can switch reports on. The SDK is
 platform 27 plus build-tools 36.1 from dl.google.com (34's d8 crashes on JDK 21 classes).
 

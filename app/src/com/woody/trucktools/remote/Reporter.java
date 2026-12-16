@@ -83,13 +83,38 @@ public final class Reporter {
         File dir = new File(ctx.getFilesDir(), "reports");
         File[] files = dir.listFiles();
         if (files == null) return;
+        java.util.Arrays.sort(files); // oldest names first, and the same order every time
         for (File f : files) {
+            String err;
             try (InputStream in = new java.io.FileInputStream(f)) {
-                if (upload(f.getName(), Net.readAll(in)) == null) f.delete();
-            } catch (Exception ignored) {
+                byte[] body = Net.readAll(in);
+                err = upload(f.getName(), body);
+                if (EXISTS.equals(err)) {
+                    // The repo already holds a file with this name (an earlier upload whose answer
+                    // was lost, or a repeated name). Send it under a new name instead of retrying
+                    // the same refused upload at every check for ever.
+                    String n = f.getName();
+                    int dot = n.lastIndexOf('.');
+                    err = upload((dot > 0 ? n.substring(0, dot) : n) + "-again-" + stamp()
+                            + (dot > 0 ? n.substring(dot) : ""), body);
+                }
+            } catch (Exception e) {
+                err = UpdateManager.describe(e);
+            }
+            if (err == null) {
+                f.delete();
+            } else {
+                // Offline, or the token was refused: the rest would fail the same way, and each
+                // try can take a minute on a weak signal. Leave them for the next check.
+                android.util.Log.i(UpdateManager.TAG, "report " + f.getName() + " not sent: " + err);
+                // The repo refused this one file (too big, bad name): skip it, do not block the rest.
+                if (err.startsWith("upload answered")) continue;
+                break;
             }
         }
     }
+
+    private static final String EXISTS = "already there";
 
     /** PUTs one file into reports/<device>/ in the private repo. Returns an error or null. */
     String upload(String name, byte[] content) {
@@ -105,6 +130,7 @@ public final class Reporter {
             Net.Response r = Net.send("PUT", url, token, "application/vnd.github+json",
                     body.toString().getBytes(StandardCharsets.UTF_8));
             if (r.code == 401 || r.code == 403) return "token refused (" + r.code + ")";
+            if (r.code == 422) return EXISTS;
             return r.code == 200 || r.code == 201 ? null : "upload answered " + r.code;
         } catch (Exception e) {
             return UpdateManager.describe(e);

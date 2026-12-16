@@ -114,6 +114,7 @@ public final class CommandRunner {
         final int[] lamp = {-1}, level = {-1};
         com.woody.trucktools.Toolkit tk = new com.woody.trucktools.Toolkit(ctx);
         if (!tk.bind()) return "com.syu.ms not found on this unit";
+        waitConnected(tk);
         tk.register(10, 1, (m, code, ints) -> { if (ints != null && ints.length >= 2) learned.put(ints[0], ints[1]); });
         tk.register(0, 4, (m, code, ints) -> { if (ints != null && ints.length > 0) lamp[0] = ints[0]; });
         tk.register(0, 31, (m, code, ints) -> { if (ints != null && ints.length > 0) level[0] = ints[0]; });

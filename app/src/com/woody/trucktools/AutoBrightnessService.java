@@ -105,6 +105,7 @@ public class AutoBrightnessService extends Service {
         trips = new TripLog(this);
         trips.start();
         watchNetwork();
+        wifiBackOn("start");
         lampReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
             @Override
             public void onUpdate(int module, int code, int[] ints) {
@@ -156,6 +157,24 @@ public class AutoBrightnessService extends Service {
             cm.registerDefaultNetworkCallback(netCallback);
         } catch (Throwable t) {
             Log.w(TAG, "network watch failed", t);
+        }
+    }
+
+    /**
+     * Wi-Fi is the only way updates, reports and Rescue reach the truck. The Wi-Fi switch in the
+     * control center therefore works like a manual brightness level: it holds for this drive, and
+     * Wi-Fi comes back on by itself the next time the truck starts.
+     */
+    private void wifiBackOn(String why) {
+        try {
+            android.net.wifi.WifiManager w = (android.net.wifi.WifiManager)
+                    getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (w != null && !w.isWifiEnabled()) {
+                w.setWifiEnabled(true);
+                Log.i(TAG, "Wi-Fi switched back on (" + why + ")");
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "could not switch Wi-Fi on", t);
         }
     }
 
@@ -225,7 +244,10 @@ public class AutoBrightnessService extends Service {
         public void run() {
             long now = System.currentTimeMillis();
             // A long gap between ticks means the unit slept (truck off): forget the manual level.
-            if (lastTickAt != 0 && now - lastTickAt > 5 * 60_000) endManualHold("unit slept");
+            if (lastTickAt != 0 && now - lastTickAt > 5 * 60_000) {
+                endManualHold("unit slept");
+                wifiBackOn("unit slept");
+            }
             lastTickAt = now;
             apply(false);
             // Backup for the scheduled job: check the update channel every 30 minutes from here

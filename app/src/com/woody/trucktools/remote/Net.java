@@ -60,6 +60,45 @@ final class Net {
         }
     }
 
+    /**
+     * Downloads a large file straight to disk and returns its SHA-256 (hex), or throws. Nothing is
+     * held in memory, so the size limit is the free space, not the app's heap.
+     */
+    static String download(String url, java.io.File to, long maxBytes) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            c.setConnectTimeout(15_000);
+            c.setReadTimeout(60_000);
+            c.setUseCaches(false);
+            c.setRequestProperty("User-Agent", "TruckTools");
+            int code = c.getResponseCode();
+            if (code != 200) throw new IOException(url + " answered " + code);
+            java.security.MessageDigest md;
+            try {
+                md = java.security.MessageDigest.getInstance("SHA-256");
+            } catch (java.security.NoSuchAlgorithmException e) {
+                throw new IOException(e);
+            }
+            long total = 0;
+            try (InputStream in = c.getInputStream();
+                 OutputStream out = new java.io.FileOutputStream(to)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > maxBytes) throw new IOException("file is larger than " + maxBytes / (1024 * 1024) + " MB");
+                    md.update(buf, 0, n);
+                    out.write(buf, 0, n);
+                }
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } finally {
+            c.disconnect();
+        }
+    }
+
     static byte[] readAll(InputStream in) throws IOException {
         try (InputStream i = in) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
