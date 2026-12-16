@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 4,
-    "versionName": "0.4.0",
-    "apk": "apk/trucktools-4.apk",
-    "sha256": "baf11741194c492ec29d0bec6ca00e2f3dff17140ee5b014131fb3f5cb4b4a6a",
-    "notes": "Truck Tools home screen (clock, GPS speed, big tiles, original home one tap away; switch it off in Truck Tools; a crash loop puts the original back). Includes everything in 0.3.0.",
-    "apkAlt": "apk/trucktools-4-b.apk",
-    "sha256Alt": "c2faff7d304f5691555b25675d3a2befd6a29a2880e9b34b5dff80aa35c3a062"
+    "versionCode": 5,
+    "versionName": "0.5.0",
+    "apk": "apk/trucktools-5.apk",
+    "sha256": "fa106a3be9922970becc0788a74bf13d84595d8265d32164f9bbd61d4e61ed7e",
+    "notes": "Steering wheel button support (Next answers a ringing call, Previous hangs up; set up by a later command) and a trip log (miles and trips on the home screen, uploaded when online). Includes everything in 0.4.0.",
+    "apkAlt": "apk/trucktools-5-b.apk",
+    "sha256Alt": "25b11e72852a1476f124132f355c2d475868d553bf3f6caa9dccaf9fc0c628ea"
   },
   "commands": [
     {
