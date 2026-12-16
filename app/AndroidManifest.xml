@@ -16,6 +16,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Granted because the app is signed with the platform key; lets it self-update silently. -->
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REBOOT" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
 
     <application
         android:name=".TruckToolsApp"
@@ -66,6 +71,11 @@
 
         <activity
             android:name=".TripsActivity"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
+            android:name=".ControlCenterActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
             android:screenOrientation="sensorLandscape" />
 
         <service

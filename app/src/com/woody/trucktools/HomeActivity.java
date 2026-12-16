@@ -203,6 +203,7 @@ public class HomeActivity extends Activity {
         LinearLayout dock = Ui.row(this);
         dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setPadding(0, Ui.dp(this, 10), 0, 0);
+        dock.addView(small("Controls", () -> openControls()));
         dock.addView(small("All apps", () -> startActivity(new Intent(this, AppsActivity.class))));
         if (pm.getLaunchIntentForPackage("com.syu.eq") != null) dock.addView(small("Equalizer", () -> launch("com.syu.eq")));
         if (pm.getLaunchIntentForPackage("com.syu.settings") != null) dock.addView(small("Settings", () -> launch("com.syu.settings")));
@@ -286,6 +287,26 @@ public class HomeActivity extends Activity {
         b.setLayoutParams(lp);
         b.setOnClickListener(x -> { try { r.run(); } catch (Exception ignored) { } });
         return b;
+    }
+
+    private void openControls() {
+        startActivity(new Intent(this, ControlCenterActivity.class));
+        overridePendingTransition(0, 0);
+    }
+
+    private float swipeStartY = -1;
+
+    /** A swipe down anywhere on the home screen opens the control center. */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) swipeStartY = e.getRawY();
+        else if (e.getAction() == android.view.MotionEvent.ACTION_UP && swipeStartY >= 0
+                && e.getRawY() - swipeStartY > Ui.dp(this, 120)) {
+            swipeStartY = -1;
+            openControls();
+            return true;
+        }
+        return super.dispatchTouchEvent(e);
     }
 
     private void launch(String pkg) {
