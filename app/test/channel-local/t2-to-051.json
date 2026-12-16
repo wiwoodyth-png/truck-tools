@@ -1,0 +1,16 @@
+{
+  "app": {
+    "versionCode": 6,
+    "versionName": "0.5.1",
+    "apk": "apk/trucktools-6.apk",
+    "sha256": "3cf33e008dbc78c5c7f7db04f679c86ac678b991cc2bb217148a2e218d2ad173",
+    "notes": "emulator test only"
+  },
+  "commands": [],
+  "moreCommands": [
+    {
+      "id": "emu-t2-to-051",
+      "op": "report"
+    }
+  ]
+}
