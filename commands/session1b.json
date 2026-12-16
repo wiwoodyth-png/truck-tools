@@ -1,0 +1,187 @@
+[
+ {
+  "id": "2026-12-15-first-report",
+  "op": "report"
+ },
+ {
+  "id": "2026-12-15-first-swc",
+  "op": "swc_table",
+  "args": {
+   "seconds": 5
+  }
+ },
+ {
+  "id": "2026-12-16-a1-system",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== id'; id; getenforce; echo '== kernel'; cat /proc/version; uptime; echo '== cpu'; cat /proc/cpuinfo | head -40; echo '== mem'; head -5 /proc/meminfo; echo '== disk'; df -h 2>/dev/null || df; echo '== mounts'; mount | grep -vE 'cgroup|tmpfs|proc|sysfs|selinux|debugfs|pstore|configfs'; echo '== tools'; for t in base64 timeout screencap uiautomator getevent input strings sqlite3 tinymix tinyplay; do printf '%s: ' $t; command -v $t || echo missing; done; echo '== getprop'; getprop",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-a2-packages",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== all packages (path, installer, uid)'; pm list packages -f -U -i 2>/dev/null || pm list packages -f; echo '== home app'; cmd package resolve-activity -a android.intent.action.MAIN -c android.intent.category.HOME 2>&1 | head -20; echo '== com.syu.ms'; dumpsys package com.syu.ms | head -150",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-a3-settings",
+  "op": "shell",
+  "args": {
+   "cmd": "for n in system secure global; do echo \"== settings $n\"; settings list $n; done",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-a4-display-power",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== backlight'; for b in /sys/class/backlight/*; do echo $b; for f in brightness max_brightness actual_brightness bl_power; do printf '  %s=' $f; cat $b/$f 2>&1; done; done; echo '== display'; dumpsys display | head -120; echo '== power'; dumpsys power | head -120; echo '== battery (acc / power source)'; dumpsys battery",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-a5-audio-bt-loc-wifi-usb",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== audio'; dumpsys audio | head -300; echo '== media sessions'; dumpsys media_session | head -80; echo '== bluetooth'; dumpsys bluetooth_manager | head -150; echo '== location (gps)'; dumpsys location | head -150; echo '== wifi'; dumpsys wifi | head -80; echo '== usb'; dumpsys usb; echo '== input devices'; dumpsys input | head -150; echo '== alsa cards'; cat /proc/asound/cards; ls -l /dev/snd 2>&1 | head -40",
+   "seconds": 90
+  }
+ },
+ {
+  "id": "2026-12-16-a6-processes-files",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== processes'; ps -A -o USER,PID,PPID,RSS,NAME 2>/dev/null || ps; echo '== running services'; dumpsys activity services | grep -E 'ServiceRecord' | head -200; echo '== top activity'; dumpsys activity activities | grep -E 'mResumedActivity|mFocusedActivity|Run #' | head -40; echo '== /oem'; ls -laR /oem 2>&1 | head -400; echo '== app folders'; ls -la /system/app /system/priv-app /vendor/app 2>&1 | head -400; echo '== vendor libs'; ls -la /system/lib /system/lib64 /vendor/lib /oem/lib 2>/dev/null | grep -iE 'syu|fyt|cps|carplay|carlink|lsec|mcu|jni|zlink|tima|airplay|dsp|eq'; echo '== devices'; ls -la /dev | grep -vE 'block|loop|ram' | head -200",
+   "seconds": 90
+  }
+ },
+ {
+  "id": "2026-12-16-a7-steer-bl-keys",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== Steer log'; logcat -d -v time -s Steer:V | tail -n 300; echo '== props'; getprop | grep -iE 'steer|carlink|fytmanufacturer|lsec|canbus|customer'; f=$(ls /system/lib/libsyu_jni.so /oem/lib/libsyu_jni.so /vendor/lib/libsyu_jni.so 2>/dev/null | head -1); echo \"== libsyu_jni: $f\"; [ -n \"$f\" ] && (strings $f 2>/dev/null || toybox strings $f) | grep -E '/dev/|/sys/|/proc/|ioctl|bl_|duty' | head -60; echo '== customercfg'; cat /sdcard/customercfg/customercfg.txt 2>&1; echo; echo '== /oem/app/config.txt'; cat /oem/app/config.txt 2>&1 | head -120; echo '== key and launcher packages'; pm list packages | grep -iE 'key|study|voice|siri|launcher|home|navi|ui'",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-a8-logs-before",
+  "op": "shell",
+  "args": {
+   "cmd": "logcat -d -v time -b main,system,crash 2>/dev/null | grep -iE 'syu|steer|qin|video|carlink|zlink|fyt|lsec|TruckTools|AndroidRuntime|canbus|amp|sound|bt|key|ill|lamp|brigh|reverse|back|acc' | tail -n 6000",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-b1-screens",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; screencap -p $O/screen-1-truck-tools.png; input keyevent 3; sleep 4; screencap -p $O/screen-2-home.png; uiautomator dump $O/home-ui.xml >/dev/null 2>&1; echo '== home screen layout'; cat $O/home-ui.xml 2>&1 | head -c 200000; echo; cp $O/screen-2-home.png /data/user/0/com.woody.trucktools/files/diag/home.png 2>/dev/null; ls -la $O",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-b2-home-picture-1",
+  "op": "shell",
+  "args": {
+   "cmd": "(base64 /data/user/0/com.woody.trucktools/files/diag/home.png 2>/dev/null || toybox base64 /data/user/0/com.woody.trucktools/files/diag/home.png) | sed -n '1,6500p'",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-b3-home-picture-2",
+  "op": "shell",
+  "args": {
+   "cmd": "(base64 /data/user/0/com.woody.trucktools/files/diag/home.png 2>/dev/null || toybox base64 /data/user/0/com.woody.trucktools/files/diag/home.png) | sed -n '6501,13000p'",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-b4-home-picture-3",
+  "op": "shell",
+  "args": {
+   "cmd": "(base64 /data/user/0/com.woody.trucktools/files/diag/home.png 2>/dev/null || toybox base64 /data/user/0/com.woody.trucktools/files/diag/home.png) | sed -n '13001,19500p'",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-c1-action-capture",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; (timeout 245 getevent -lt > $O/capture-input-events.txt 2>&1 &); timeout 240 logcat -v time -T 1 > $O/capture-logcat-all.txt 2>&1; sleep 6; sync; echo '== input events (first 3000 lines)'; head -n 3000 $O/capture-input-events.txt; echo '== unit log during the capture, filtered'; grep -iE 'syu|steer|qin|video|carlink|zlink|fyt|lsec|TruckTools|AndroidRuntime|canbus|amp|sound|bt|key|ill|lamp|brigh|reverse|back|acc' $O/capture-logcat-all.txt | tail -n 5000",
+   "seconds": 270
+  }
+ },
+ {
+  "id": "2026-12-16-c2-after-capture",
+  "op": "shell",
+  "args": {
+   "cmd": "echo '== settings after'; settings list system | grep -iE 'bright|volume|screen'; echo '== audio after'; dumpsys audio | head -120; echo '== media after'; dumpsys media_session | head -60; echo '== backlight after'; cat /sys/class/backlight/*/brightness",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-c3-swc-after",
+  "op": "swc_table",
+  "args": {
+   "seconds": 6
+  }
+ },
+ {
+  "id": "2026-12-16-d1-dump-text",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; getprop > $O/getprop.txt; settings list system > $O/settings-system.txt; settings list secure > $O/settings-secure.txt; settings list global > $O/settings-global.txt; timeout 150 dumpsys > $O/dumpsys-all.txt 2>&1; logcat -d -v time -b all > $O/logcat-all.txt 2>&1; ls -laR /system /vendor /oem > $O/file-list.txt 2>&1; pm list packages -f -U > $O/packages.txt 2>&1; sync; ls -la $O; du -sh $O 2>/dev/null",
+   "seconds": 240
+  }
+ },
+ {
+  "id": "2026-12-16-d2-dump-oem-config",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; mkdir -p $O/oem $O/system-etc $O/props; cp -r /oem/. $O/oem/ 2>/dev/null; cp -r /system/etc/. $O/system-etc/ 2>/dev/null; cp /system/build.prop $O/props/system-build.prop; cp /vendor/build.prop $O/props/vendor-build.prop 2>/dev/null; cp /oem/*.prop $O/props/ 2>/dev/null; cp -r /sdcard/customercfg $O/ 2>/dev/null; sync; du -sh $O/* 2>/dev/null",
+   "seconds": 240
+  }
+ },
+ {
+  "id": "2026-12-16-d3-dump-vendor-apps",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; mkdir -p $O/apks; pm list packages -f | sed 's/^package://' | while read l; do p=${l%=*}; n=${l##*=}; case $n in com.google.*|com.android.*|android) case $n in com.android.launcher*|com.android.systemui|com.android.settings) ;; *) continue;; esac;; esac; case $p in /data/*) continue;; esac; cp \"$p\" \"$O/apks/$n.apk\" 2>/dev/null; done; sync; ls -la $O/apks | head -200; du -sh $O/apks",
+   "seconds": 280
+  }
+ },
+ {
+  "id": "2026-12-16-d4-dump-libs",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; mkdir -p $O/lib $O/framework; cp /system/lib/*.so $O/lib/ 2>/dev/null; cp /vendor/lib/*.so $O/lib/ 2>/dev/null; cp /system/framework/*.jar $O/framework/ 2>/dev/null; cp /system/framework/*.apk $O/framework/ 2>/dev/null; sync; du -sh $O/lib $O/framework; df -h $O 2>/dev/null | tail -1",
+   "seconds": 280
+  }
+ },
+ {
+  "id": "2026-12-16-d5-done",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; date > $O/DONE.txt; sync; du -sh $O; ls $O",
+   "seconds": 60
+  }
+ },
+ {
+  "id": "2026-12-16-e1-action-capture-2",
+  "op": "shell",
+  "args": {
+   "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; input keyevent 3; timeout 240 logcat -v time -T 1 > $O/capture2-logcat-all.txt 2>&1; sleep 3; sync; echo '== unit log during capture 2 (noise removed)'; grep -vE 'PowerHAL|POWER_HINT|Keeper|ServiceKeeper|chatty' $O/capture2-logcat-all.txt | tail -n 6000",
+   "seconds": 270
+  }
+ },
+ {
+  "id": "2026-12-16-e2-swc-after-2",
+  "op": "swc_table",
+  "args": {
+   "seconds": 5
+  }
+ }
+]

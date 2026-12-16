@@ -178,6 +178,21 @@
         "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; date > $O/DONE.txt; sync; du -sh $O; ls $O",
         "seconds": 60
       }
+    },
+    {
+      "id": "2026-12-16-e1-action-capture-2",
+      "op": "shell",
+      "args": {
+        "cmd": "mkdir -p /data/user/0/com.woody.trucktools/files/diag; U=''; for d in /storage/* /mnt/media_rw/* /mnt/usb* /mnt/udisk* /storage/usb*; do [ -f \"$d/TruckTools-0.2.0.apk\" ] && U=\"$d\" && break; done; O=\"$U/TruckTools-dump\"; if [ -n \"$U\" ] && mkdir -p \"$O\" 2>/dev/null && touch \"$O/.w\" 2>/dev/null; then echo \"stick: $U (writable)\"; else echo \"stick: '$U' not writable, using internal storage\"; O=/sdcard/TruckTools/dump; mkdir -p $O 2>/dev/null || O=/data/user/0/com.woody.trucktools/files/diag/dump; mkdir -p $O; fi; echo \"out: $O\"; input keyevent 3; timeout 240 logcat -v time -T 1 > $O/capture2-logcat-all.txt 2>&1; sleep 3; sync; echo '== unit log during capture 2 (noise removed)'; grep -vE 'PowerHAL|POWER_HINT|Keeper|ServiceKeeper|chatty' $O/capture2-logcat-all.txt | tail -n 6000",
+        "seconds": 270
+      }
+    },
+    {
+      "id": "2026-12-16-e2-swc-after-2",
+      "op": "swc_table",
+      "args": {
+        "seconds": 5
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
