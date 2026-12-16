@@ -26,6 +26,21 @@ public class TruckToolsApp extends Application {
                         r.snapshot() + "\nthread " + thread.getName() + "\n\n" + sw);
             } catch (Throwable ignored) {
             }
+            try {
+                // A home screen that keeps crashing would leave the unit with no usable Home key.
+                // Two crashes within two minutes while ours is the home screen: put the original back.
+                if (HomeSetup.isOn(this)) {
+                    android.content.SharedPreferences hp = HomeSetup.prefs(this);
+                    long now = System.currentTimeMillis();
+                    long last = hp.getLong("lastCrash", 0);
+                    hp.edit().putLong("lastCrash", now).commit();
+                    if (now - last < 120_000) {
+                        HomeSetup.turnOff(this);
+                        hp.edit().putBoolean("autoReverted", true).commit();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
             if (previous != null) previous.uncaughtException(thread, ex);
         });
     }

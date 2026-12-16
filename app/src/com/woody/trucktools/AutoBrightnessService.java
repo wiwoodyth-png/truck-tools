@@ -73,6 +73,15 @@ public class AutoBrightnessService extends Service {
         super.onCreate();
         settings = new Prefs(this);
         startForeground(NOTE_ID, buildNotification());
+        // First start of a version that has the home screen: switch it on once. After that Woody's
+        // choice in Truck Tools stands (and a crash loop switches it back off by itself).
+        final android.content.SharedPreferences hp = HomeSetup.prefs(this);
+        if (!hp.getBoolean("offered", false)) {
+            new Thread(() -> {
+                HomeSetup.turnOn(getApplicationContext());
+                hp.edit().putBoolean("offered", true).commit();
+            }, "home-setup").start();
+        }
         toolkit = new Toolkit(this);
         toolkit.setConnectionListener(new Toolkit.ConnectionListener() {
             @Override

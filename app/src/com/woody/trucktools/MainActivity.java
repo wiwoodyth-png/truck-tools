@@ -192,6 +192,35 @@ public class MainActivity extends Activity {
         swc.addView(r);
         root.addView(swc);
 
+        // Home screen
+        LinearLayout home = Ui.card(this);
+        home.addView(Ui.title(this, "Home screen"));
+        final TextView homeLine = Ui.text(this, "", 15, Ui.MUTED, false);
+        home.addView(homeLine);
+        LinearLayout hr = Ui.row(this);
+        hr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        final android.widget.Button homeButton = Ui.button(this, "", null);
+        hr.addView(homeButton);
+        home.addView(hr);
+        root.addView(home);
+        final Runnable showHome = new Runnable() {
+            @Override public void run() {
+                boolean on = HomeSetup.isOn(MainActivity.this);
+                homeLine.setText(on ? "The Home key opens the Truck Tools home screen."
+                        : "The Home key opens the original home screen.");
+                homeButton.setText(on ? "Use the original home screen" : "Use the Truck Tools home screen");
+            }
+        };
+        showHome.run();
+        homeButton.setOnClickListener(v -> {
+            homeButton.setEnabled(false);
+            final boolean wasOn = HomeSetup.isOn(this);
+            new Thread(() -> {
+                if (wasOn) HomeSetup.turnOff(getApplicationContext()); else HomeSetup.turnOn(getApplicationContext());
+                runOnUiThread(() -> { homeButton.setEnabled(true); showHome.run(); });
+            }).start();
+        });
+
         // Updates and remote
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));
