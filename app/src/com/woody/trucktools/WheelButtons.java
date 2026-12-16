@@ -23,7 +23,7 @@ import java.util.Locale;
  * steering table is pointed at these codes by a remote toolkit command, never by this class:
  *
  *   30001  Next:     answer while a call rings, otherwise next track
- *   30002  Previous: hang up while a call rings, otherwise previous track
+ *   30002  Previous: hang up while a call rings or is under way, otherwise previous track
  *
  * Holding Next for Siri needs no code here: the stock code 576 does it (long-click function).
  *
@@ -82,6 +82,7 @@ public final class WheelButtons {
     private void onKey(int[] ints) {
         int fn = ints != null && ints.length > 0 ? ints[0] : -1;
         boolean ringing = ringing();
+        boolean inCall = !ringing && inCall();
         String did;
         switch (fn) {
             case CODE_NEXT_SMART:
@@ -89,13 +90,13 @@ public final class WheelButtons {
                 key(ringing ? KeyEvent.KEYCODE_CALL : KeyEvent.KEYCODE_MEDIA_NEXT);
                 break;
             case CODE_PREV_SMART:
-                did = ringing ? "hang up" : "previous track";
-                key(ringing ? KeyEvent.KEYCODE_ENDCALL : KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                did = ringing || inCall ? "hang up" : "previous track";
+                key(ringing || inCall ? KeyEvent.KEYCODE_ENDCALL : KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                 break;
             default:
                 did = "not ours";
         }
-        remember(java.util.Arrays.toString(ints) + " ringing=" + ringing + " -> " + did);
+        remember(java.util.Arrays.toString(ints) + " ringing=" + ringing + " inCall=" + inCall + " -> " + did);
     }
 
     private static void remember(String line) {
@@ -121,6 +122,21 @@ public final class WheelButtons {
         try {
             AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (am != null && am.getMode() == AudioManager.MODE_RINGTONE) return true;
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** True during a phone call (not ringing). Same guess and checks as ringing(). */
+    private boolean inCall() {
+        try {
+            TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm != null && tm.getCallState() == TelephonyManager.CALL_STATE_OFFHOOK) return true;
+        } catch (Throwable ignored) {
+        }
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && am.getMode() == AudioManager.MODE_IN_CALL) return true;
         } catch (Throwable ignored) {
         }
         return false;

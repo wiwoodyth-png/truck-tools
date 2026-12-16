@@ -59,6 +59,7 @@ public class AutoBrightnessService extends Service {
     private Toolkit.Registration lampReg;
     private int lastLamp = -1;
     private WheelButtons wheel;
+    private TripLog trips;
 
     static void start(Context c) {
         Intent i = new Intent(c, AutoBrightnessService.class);
@@ -101,6 +102,8 @@ public class AutoBrightnessService extends Service {
         toolkit.bind();
         wheel = new WheelButtons(this);
         wheel.start(toolkit);
+        trips = new TripLog(this);
+        trips.start();
         lampReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
             @Override
             public void onUpdate(int module, int code, int[] ints) {
@@ -123,7 +126,7 @@ public class AutoBrightnessService extends Service {
             }
         });
         screenOff = new android.content.BroadcastReceiver() {
-            @Override public void onReceive(Context c, Intent i) { endManualHold("screen off"); }
+            @Override public void onReceive(Context c, Intent i) { endManualHold("screen off"); if (trips != null) trips.end("screen off"); }
         };
         registerReceiver(screenOff, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF));
         requestLocation();
@@ -171,6 +174,7 @@ public class AutoBrightnessService extends Service {
         toolkit.unregister(lampReg);
         toolkit.unregister(levelReg);
         wheel.stop(toolkit);
+        trips.stop();
         try { unregisterReceiver(screenOff); } catch (Exception ignored) {}
         toolkit.unbind();
         super.onDestroy();

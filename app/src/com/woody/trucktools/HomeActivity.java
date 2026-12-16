@@ -102,7 +102,8 @@ public class HomeActivity extends Activity {
         date.setText(DateFormat.format("EEEE, MMMM d", d));
         Prefs p = new Prefs(this);
         String bright = p.autoOn() ? "Brightness follows the sun" : "Brightness: manual";
-        status.setText(bright + "\n" + network());
+        status.setText(bright + "\n" + network() + "\nLast trip: " + TripLog.lastTripLine(this)
+                + String.format(java.util.Locale.US, "\nLogged: %.0f mi", TripLog.totalMiles(this)));
     }
 
     private String network() {
