@@ -105,6 +105,19 @@ public class FakeToolkitService extends Service {
         h.postDelayed(this, 8000);
     }};
 
-    @Override public void onCreate() { super.onCreate(); h.postDelayed(lampToggle, 8000); }
+    /** Test hook: adb shell am broadcast -a com.syu.ms.FAKE_KEY --ei code 30001 sends main update 133. */
+    final android.content.BroadcastReceiver fakeKey = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            int code = i.getIntExtra("code", 0);
+            Log.i(T, "fake wheel key " + code);
+            broadcast(0, 133, code);
+        }
+    };
+
+    @Override public void onCreate() {
+        super.onCreate();
+        h.postDelayed(lampToggle, 8000);
+        registerReceiver(fakeKey, new android.content.IntentFilter("com.syu.ms.FAKE_KEY"));
+    }
     @Override public IBinder onBind(Intent i) { Log.i(T, "bind " + i.getAction()); return toolkit; }
 }
