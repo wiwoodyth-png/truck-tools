@@ -80,7 +80,9 @@ Private repo `wiwoodyth-png/truck-tools-reports`, folder `reports/<unit serial>/
 
 ## Head unit facts
 
-FYT, Spreadtrum SC7731E (`sp7731e_1h10`), real Android 8.1 (API 27) shown as "14". Core
+FYT, Spreadtrum SC7731E (`sp7731e_1h10`), real Android 8.1 (API 27) shown as "14". Home screen
+(0.4.0): `cmd package set-home-activity <component>` (Android 8.1 has no `pm set-home-activity`);
+installing a second home app clears Android's choice, so Truck Tools sets it right after install. Core
 service `com.syu.ms` exposes `com.syu.ms.toolkit` with no permission. Codes the app uses are in
 `app/src/com/woody/trucktools/Fyt.java`. Full audit: `claude/tundra-head-unit-findings.md` in
 Woody's Ideas project.
