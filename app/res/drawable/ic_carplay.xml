@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Our own look-alike for the phone-projection tile: not Apple's logo. A rounded tile with a
+     play triangle on a dashboard arc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M22,4h52a18,18 0,0 1,18 18v52a18,18 0,0 1,-18 18h-52a18,18 0,0 1,-18 -18v-52a18,18 0,0 1,18 -18z"/>
+    <path android:fillColor="#FF1C1C1E" android:pathData="M48,18a30,30 0,1 1,0 60a30,30 0,1 1,0 -60z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M42,34l20,14l-20,14z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FF34C759" android:strokeWidth="4" android:pathData="M26,70a26,26 0,0 1,44 0"/>
+</vector>
