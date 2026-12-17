@@ -123,4 +123,18 @@ app records them in every report so the first drives confirm or correct them):
   it. Equalizer on this unit is the software effect fed by `persist.fyt.ValueForEQ` (15 values)
   and re-applied by action `com.syu.flashEQ`; the chip sound commands do nothing here.
 - Never send main cmd 38 (factory reset). The seller's update zip wipes data (`twipe_data`).
-
+- Seen on the truck 16 Dec 2026 (0.6.2): main update 182 works (4, 6, 7, then 5). A USB stick on
+  the one USB port takes the iPhone's place and ends CarPlay; no recovery step can help.
+- Home: the framework uses the normal resolver (saved default first, `ro.fyt.launcher` only as
+  fallback), but the stock launcher's boot task stays in the home stack and "go home" brings it
+  back. Fix: HomeActivity has its own task affinity and `HomeSetup.claim` force-stops the old
+  launcher (the seller's launcher chooser does the same). Leave launcher74 installed and enabled.
+- Back on the CarPlay screen finishes Car Link, whose onDestroy stops the session (Home only
+  pauses it). The unit's Back is an injected key, which accessibility key filters never see, so
+  `BackGuard` holds focus with a 1 pixel window while Car Link is in front and linked and turns
+  Back into Home. Off: global setting `trucktools_back_guard` 0. Test app: `app/test/fakecarlink`.
+- Steering learning (module 10): `cmd(2,[1])` detect on, hold the wheel button (update 2 leaves
+  50), `cmd(1,[slot])` assigns it, `cmd(4)` saves, `cmd(2,[0])` off. Slots: 1 mode, 2 mute, 3 vol
+  up, 4 vol down, 5 previous, 6 next, 8 answer, 9 hang up, 10 play/pause. Seller's screen:
+  `com.syu.steer/.Launch`. `cmd(3)` and `cmd(5,[3])` wipe.
+- `logcat -t N -s tags` cuts to the last N lines before filtering: pipe through grep instead.

@@ -59,7 +59,50 @@ public final class HomeSetup {
         String out = setHome(OURS);
         Log.i(TAG, "home on: " + out.trim());
         prefs(c).edit().putBoolean("wanted", true).commit();
-        return isOn(c);
+        boolean on = isOn(c);
+        if (on) claim(c, true);
+        return on;
+    }
+
+    /**
+     * Makes the Home key really open ours. Seen on the truck (16 Dec 2026): the stock launcher,
+     * started at boot, keeps its task in Android's home stack, and "go home" brings that task
+     * forward without asking who the default is. The seller's own launcher chooser force-stops
+     * the old launcher for the same reason. The old launcher stays installed and enabled (it is
+     * the unit's fallback) and simply starts again when something opens it.
+     * show = also bring our home screen up now.
+     */
+    static void claim(Context c, boolean show) {
+        try {
+            if (!prefs(c).getBoolean("wanted", false) || !isOn(c)) return;
+            String top = null;
+            boolean running = false;
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            Intent hi = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            java.util.Set<String> others = new java.util.HashSet<>();
+            for (ResolveInfo r : c.getPackageManager().queryIntentActivities(hi, 0)) {
+                String p = r.activityInfo.packageName;
+                if (!p.equals(c.getPackageName()) && !p.equals("com.android.settings")) others.add(p);
+            }
+            java.util.Set<String> stop = new java.util.HashSet<>();
+            for (android.app.ActivityManager.RunningTaskInfo t : am.getRunningTasks(30)) {
+                if (t.baseActivity == null) continue;
+                String p = t.baseActivity.getPackageName();
+                if (top == null) top = p;
+                if (others.contains(p)) stop.add(p);
+            }
+            for (String p : stop) {
+                running = true;
+                Log.i(TAG, "home: stopping the old home screen " + p + ": "
+                        + com.woody.trucktools.remote.ShellAccess.run("am force-stop " + p, 10000).trim());
+            }
+            if (show || (running && top != null && stop.contains(top))) {
+                c.startActivity(hi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "home claim failed", t);
+        }
     }
 
     /**
@@ -70,8 +113,11 @@ public final class HomeSetup {
      */
     static void keep(Context c) {
         try {
-            if (!prefs(c).getBoolean("wanted", false) || isOn(c)) return;
-            Log.i(TAG, "home default was lost; setting it again: " + setHome(OURS).trim());
+            if (!prefs(c).getBoolean("wanted", false)) return;
+            if (!isOn(c)) {
+                Log.i(TAG, "home default was lost; setting it again: " + setHome(OURS).trim());
+            }
+            claim(c, false);
         } catch (Throwable t) {
             Log.w(TAG, "home keep failed", t);
         }

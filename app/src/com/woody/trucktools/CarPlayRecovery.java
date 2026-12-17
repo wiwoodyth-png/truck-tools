@@ -90,12 +90,24 @@ public final class CarPlayRecovery {
         line(log, "CarPlay recovery, Bubbie Truck " + BuildInfo.version(ctx));
         line(log, "before: " + state());
         line(log, "== log before (CarPlay lines, newest last)");
-        log.append(sh(8, "logcat", "-d", "-v", "time", "-t", "400", "-s",
-                "CarplayService:I", "HDL:E", "Usb:E")).append('\n');
+        log.append(carPlayLog()).append('\n');
+        line(log, "== usb devices");
+        final String usbNow = usbDevices();
+        log.append(usbNow);
 
         line(log, "unit: " + UnitState.line());
         line(log, "== link changes so far");
         log.append(UnitState.linkHistory());
+        // Seen on the truck (16 Dec 2026): a USB stick on the one USB port takes the iPhone's
+        // place, Car Link treats the stick as the phone, and no step can help. Say so instead.
+        lastBlockedByStick = false;
+        if (!isCarPlayUp() && usbNow.contains(" storage") && !usbNow.contains(" iphone")) {
+            lastBlockedByStick = true;
+            say(cb, "A USB stick is plugged in and no iPhone is. Unplug the stick, then plug the iPhone in.");
+            line(log, "result: BLOCKED, a USB stick is on the port and no iPhone is; no steps run");
+            queue(ctx, log);
+            return false;
+        }
         String worked = null;
         // Step 1 is Car Link's own clean disconnect (the stock Settings app uses the same call),
         // then opening Car Link so it links again. It runs even if the link claims to be up:
@@ -156,15 +168,75 @@ public final class CarPlayRecovery {
         line(log, "result: " + (up ? "UP by " + worked : "FAILED, all steps tried")
                 + " in " + (System.currentTimeMillis() - t0) / 1000 + " s");
         line(log, "== log after");
-        log.append(sh(8, "logcat", "-d", "-v", "time", "-t", "300", "-s",
-                "CarplayService:I", "HDL:E", "Usb:E")).append('\n');
+        log.append(carPlayLog()).append('\n');
+        line(log, "== usb devices after");
+        log.append(usbDevices());
+        queue(ctx, log);
+        return up;
+    }
+
+    /** True when the last run stopped because a USB stick, not an iPhone, is on the port. */
+    public static volatile boolean lastBlockedByStick;
+
+    private static void queue(Context ctx, StringBuilder log) {
         try {
             String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
             new Reporter(ctx).queue("carplay-recovery-" + stamp + ".txt", log.toString());
         } catch (Throwable t) {
             Log.w(TAG, "report failed", t);
         }
-        return up;
+    }
+
+    /**
+     * The newest CarPlay lines of the log. "logcat -t N -s tags" cuts to the last N lines of
+     * everything before it filters, which came back empty on the truck, so filter here instead.
+     */
+    private static String carPlayLog() {
+        // Our own lines are left out: they would repeat this report inside itself.
+        return sh(12, "sh", "-c", "logcat -d -v time -t 8000 | grep -v TruckTools | grep -E "
+                + "'[Cc]ar[Pp]lay|[Cc]ar[Ll]ink|/HDL|/Usb |musb|iAP|iap2' | tail -n 250");
+    }
+
+    /**
+     * One line per device on the USB bus: "1-1 346d:5678 Disk storage". Marks " iphone" for
+     * Apple's vendor id and " storage" for a mass-storage interface. Empty when nothing is there.
+     */
+    static String usbDevices() {
+        StringBuilder b = new StringBuilder();
+        try {
+            java.io.File[] devs = new java.io.File("/sys/bus/usb/devices").listFiles();
+            if (devs == null) return "";
+            java.util.Arrays.sort(devs);
+            for (java.io.File d : devs) {
+                String vid = read(new java.io.File(d, "idVendor"));
+                if (vid.isEmpty() || d.getName().startsWith("usb")) continue;   // skip root hubs
+                boolean storage = "08".equals(read(new java.io.File(d, "bDeviceClass")));
+                java.io.File[] subs = d.listFiles();
+                if (subs != null) {
+                    for (java.io.File f : subs) {
+                        if ("08".equals(read(new java.io.File(f, "bInterfaceClass")))) storage = true;
+                    }
+                }
+                b.append(d.getName()).append(' ').append(vid).append(':')
+                        .append(read(new java.io.File(d, "idProduct"))).append(' ')
+                        .append(read(new java.io.File(d, "product")));
+                if ("05ac".equalsIgnoreCase(vid)) b.append(" iphone");
+                if (storage) b.append(" storage");
+                b.append('\n');
+            }
+        } catch (Throwable t) {
+            b.append("usb scan failed: ").append(t).append('\n');
+        }
+        return b.toString();
+    }
+
+    private static String read(java.io.File f) {
+        try (BufferedReader r = new BufferedReader(new java.io.FileReader(f))) {
+            String l = r.readLine();
+            return l == null ? "" : l.trim();
+        } catch (Throwable t) {
+            return "";
+        }
     }
 
     private static void restartApp(Context ctx, StringBuilder log) {

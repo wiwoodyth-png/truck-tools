@@ -204,7 +204,7 @@ public class ControlCenterActivity extends Activity {
                 main.post(() -> android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show());
             }
             @Override public void done(boolean up) {
-                if (up) return;
+                if (up || CarPlayRecovery.lastBlockedByStick) return;   // a stick on the port: restarting cannot help
                 main.post(() -> {
                     try {
                         app.startActivity(new Intent(app, ControlCenterActivity.class)

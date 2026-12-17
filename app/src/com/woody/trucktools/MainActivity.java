@@ -221,6 +221,29 @@ public class MainActivity extends Activity {
             }).start();
         });
 
+        // Back keeps CarPlay
+        LinearLayout bg = Ui.card(this);
+        bg.addView(Ui.title(this, "Back button on CarPlay"));
+        final TextView bgLine = Ui.text(this, "", 15, Ui.MUTED, false);
+        bg.addView(bgLine);
+        LinearLayout bgr = Ui.row(this);
+        bgr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        final android.widget.Button bgButton = Ui.button(this, "", null);
+        bgr.addView(bgButton);
+        bg.addView(bgr);
+        root.addView(bg);
+        final Runnable showBg = () -> {
+            boolean on = BackGuard.wanted(MainActivity.this);
+            bgLine.setText(on ? "Back on the CarPlay screen goes Home, so CarPlay stays connected."
+                    : "Back on the CarPlay screen closes Car Link, which disconnects CarPlay.");
+            bgButton.setText(on ? "Let Back close CarPlay" : "Keep CarPlay connected on Back");
+        };
+        showBg.run();
+        bgButton.setOnClickListener(v -> {
+            BackGuard.set(getApplicationContext(), !BackGuard.wanted(this));
+            showBg.run();
+        });
+
         // Updates and remote
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));

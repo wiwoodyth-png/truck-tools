@@ -64,6 +64,10 @@ public class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // If the original home screen was opened and left, take its task out of the home stack
+        // again so the Home key keeps coming here.
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> HomeSetup.claim(app, false), "home-claim").start();
         tick();
         registerReceiver(ticker, new IntentFilter(Intent.ACTION_TIME_TICK));
         startGps();
