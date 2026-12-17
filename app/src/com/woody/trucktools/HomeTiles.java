@@ -123,6 +123,11 @@ final class HomeTiles {
 
     static void run(Activity a, String entry) {
         try {
+            if (entry.equals("app:com.syu.radio")) {
+                // Our own radio screen; it has a "Use the seller's radio" button as the way back.
+                a.startActivity(new Intent(a, RadioActivity.class));
+                return;
+            }
             if (entry.startsWith("app:")) {
                 Intent i = a.getPackageManager().getLaunchIntentForPackage(entry.substring(4));
                 if (i != null) a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

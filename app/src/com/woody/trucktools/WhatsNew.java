@@ -21,6 +21,8 @@ final class WhatsNew {
             + "Home screen\n"
             + "\u2022 Hold a tile to move or remove it. Tap Edit tiles to add apps and quick buttons, up to 9.\n"
             + "\u2022 Swipe down from the very top edge of any screen for the Bubbie Truck controls.\n\n"
+            + "Radio\n"
+            + "\u2022 The Radio tile opens our own radio: big frequency, Seek, six saved stations per band, and a switch to US stations. Use the seller's radio is one tap away if anything is off.\n\n"
             + "Sound\n"
             + "\u2022 Equalizer (bottom row): presets, Bass, Mid, Treble, and Reset to the truck's own sound.\n"
             + "\u2022 A lip-sync test switch at the bottom of the Equalizer screen.\n\n"
