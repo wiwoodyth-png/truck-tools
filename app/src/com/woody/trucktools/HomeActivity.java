@@ -187,7 +187,7 @@ public class HomeActivity extends Activity {
         dock.addView(small("Controls", () -> openControls()));
         dock.addView(small("All apps", () -> startActivity(new Intent(this, AppsActivity.class))));
         dock.addView(small("Equalizer", () -> HomeTiles.openEqualizer(this)));
-        if (pm.getLaunchIntentForPackage("com.syu.settings") != null) dock.addView(small("Settings", () -> launch("com.syu.settings")));
+        dock.addView(small("Settings", () -> startActivity(new Intent(this, SettingsActivity.class))));
         dock.addView(small("Bubbie Truck", () -> startActivity(new Intent(this, MainActivity.class))));
         dock.addView(small("Edit tiles", () -> editMenu(null)));
         View gap = new View(this);

@@ -193,7 +193,7 @@ public class ControlCenterActivity extends Activity {
         LinearLayout sc2 = Ui.row(this);
         sc2.setPadding(0, Ui.dp(this, 10), 0, 0);
         sc2.addView(pill("Equalizer", v -> { HomeTiles.openEqualizer(this); finish(); }), weighted());
-        sc2.addView(pill("Settings", v -> launch("com.syu.settings")), weighted());
+        sc2.addView(pill("Settings", v -> { startActivity(new Intent(this, SettingsActivity.class)); finish(); }), weighted());
         sc2.addView(pill("Bubbie", v -> startActivity(new Intent(this, MainActivity.class))), weighted());
         right.addView(sc2);
 
