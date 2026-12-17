@@ -92,6 +92,14 @@
         "seconds": 60,
         "cmd": "getprop persist.lsec.launcher; getprop ro.fyt.launcher; getprop persist.syu.launcher.haspip; echo '== stack0'; dumpsys activity activities | grep -A14 'Stack #0'; echo '== preferred'; dumpsys package preferred-xml | grep -B3 -A25 HOME | head -70; echo '== events'; logcat -d -b events | grep -E 'am_new_intent|am_create_activity|am_task_to_front|am_focused_stack' | tail -n 25"
       }
+    },
+    {
+      "id": "2026-12-16-m4-home-key-to-ours",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "am force-stop com.android.launcher74; sleep 1; am start -a android.intent.action.MAIN -c android.intent.category.HOME; sleep 2; dumpsys activity activities | grep -A14 'Stack #0' | grep -E 'TaskRecord|realActivity'; dumpsys activity activities | grep mResumedActivity"
+      }
     }
   ],
   "moreCommands": [
@@ -187,6 +195,16 @@
       "op": "shell",
       "args": {
         "cmd": "pm list packages -i com.aurora; appops get com.aurora.store REQUEST_INSTALL_PACKAGES; ls /vendor/lib/mediadrm /system/lib/mediadrm 2>&1; dumpsys media.drm 2>&1 | head -20; df -h /data"
+      }
+    },
+    {
+      "id": "apps-3-aurora-allow",
+      "op": "install_app",
+      "args": {
+        "url": "apps/AuroraStore-4.8.5.apk",
+        "sha256": "8de3fee45516ceff15564606adc63e1032c9460c49521aa0c2fee9065d0424a1",
+        "package": "com.aurora.store",
+        "allowInstalls": true
       }
     }
   ],
