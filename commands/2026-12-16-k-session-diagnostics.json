@@ -46,5 +46,13 @@
    "cmd": "echo '== partitions'; cat /proc/partitions; ls -la /dev/block/by-name 2>&1; ls -la /dev/block/platform/*/by-name 2>&1; ls -la /dev/block/platform/*/*/by-name 2>&1; echo '== mounts'; grep -E ' /system| /vendor| /oem| /data| /cache' /proc/mounts; echo '== boot media'; ls -la /system/media /oem /oem/media /vendor/media /data/local 2>&1 | head -60; find /system /vendor /oem -iname '*bootanim*' -o -iname '*logo*' 2>/dev/null | head -30; getprop | grep -i -E 'logo|bootanim|verifiedboot|flash.locked'",
    "seconds": 60
   }
+ },
+ {
+  "id": "2026-12-16-k7-carplay-props-eq-rescue",
+  "op": "shell",
+  "args": {
+   "cmd": "getprop | grep -E \"carlink|fyt.carplay|ValueForEQ|amp_enable|usb.config\"; head -3 /proc/meminfo; cat /sys/block/zram0/disksize 2>/dev/null; date; dumpsys alarm | grep -B2 -A6 -i rescue | head -60; ps -A -o USER,NAME | grep -E \"syu.ms|carlink|Carplay\"",
+   "seconds": 60
+  }
  }
 ]
