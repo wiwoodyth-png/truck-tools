@@ -100,6 +100,18 @@
         "seconds": 40,
         "cmd": "am force-stop com.android.launcher74; sleep 1; am start -a android.intent.action.MAIN -c android.intent.category.HOME; sleep 2; dumpsys activity activities | grep -A14 'Stack #0' | grep -E 'TaskRecord|realActivity'; dumpsys activity activities | grep mResumedActivity"
       }
+    },
+    {
+      "id": "2026-12-16-n1-carplay-failure-capture",
+      "op": "shell",
+      "args": {
+        "cmd": "date; echo '== props'; getprop | grep -i -E 'carplay|carlink|sys.usb|cpstate'; echo '== procs'; ps -A | grep -i -E 'carplay|carlink'; echo '== usb'; for d in /sys/bus/usb/devices/*; do [ -f $d/idVendor ] && echo \"$(basename $d) $(cat $d/idVendor):$(cat $d/idProduct) $(cat $d/product 2>/dev/null) speed=$(cat $d/speed 2>/dev/null)\"; done; cat /sys/class/udc/*/state 2>&1; ls /storage; echo '== wifi'; dumpsys wifi | grep -m3 -E 'mWifiInfo|Wi-Fi is'; echo '== front'; dumpsys activity activities | grep mResumedActivity; echo '== kernel usb'; dmesg 2>&1 | grep -i -E 'usb|musb|otg' | tail -n 60; echo '== carplay log'; logcat -d -v time 2>/dev/null | grep -i -E 'carplay|carlink|iap|musb|usb|UnitState|TruckTools' | tail -n 400",
+        "seconds": 90
+      }
+    },
+    {
+      "id": "2026-12-16-n2-report-after-failure",
+      "op": "report"
     }
   ],
   "moreCommands": [
