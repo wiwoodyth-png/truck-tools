@@ -24,12 +24,49 @@ public class UpdatesActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextView versionLine, statusLine, remoteLine, log;
     private Button checkButton, installButton;
-    private TextView pendingLine;
+    private TextView pendingLine, stateLine;
+    private long workStart;
+    private String workWhat;
+    private final Runnable workTick = new Runnable() {
+        @Override public void run() {
+            if (workWhat == null) return;
+            long s = (System.currentTimeMillis() - workStart) / 1000;
+            state("Working: " + workWhat + "  " + s + " s", Ui.WARN);
+            main.postDelayed(this, 1000);
+        }
+    };
+
+    private void state(String text, int color) {
+        stateLine.setText(text);
+        stateLine.setTextColor(color);
+        stateLine.setVisibility(android.view.View.VISIBLE);
+    }
+
+    private void working(String what) {
+        workWhat = what;
+        workStart = System.currentTimeMillis();
+        main.removeCallbacks(workTick);
+        workTick.run();
+    }
+
+    private void finished(boolean ok, String text) {
+        workWhat = null;
+        main.removeCallbacks(workTick);
+        state((ok ? "Done: " : "Failed: ") + text, ok ? Ui.GOOD : Ui.BAD);
+    }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(build());
+        if (getIntent().getBooleanExtra("checkNow", false)) checkNow();
+    }
+
+    @Override
+    protected void onDestroy() {
+        workWhat = null;
+        main.removeCallbacks(workTick);
+        super.onDestroy();
     }
 
     @Override
@@ -65,26 +102,45 @@ public class UpdatesActivity extends Activity {
     }
 
     private void checkNow() {
+        if (workWhat != null) return;
         checkButton.setEnabled(false);
+        checkButton.setText("Checking\u2026");
         log.setText("");
+        working("checking for updates and running anything queued. Usually under a minute, up to 5.");
+        final android.content.Context app = getApplicationContext();
         new Thread(() -> {
-            RemoteJob.cycle(this, line -> main.post(() -> log.append(line + "\n")));
+            UpdateManager.Result r = null;
+            String err = null;
+            try {
+                r = RemoteJob.cycle(app, line -> main.post(() -> log.append(line + "\n")));
+            } catch (Throwable t) {
+                err = String.valueOf(t);
+            }
+            final String error = err != null ? err : r != null ? r.error : null;
             main.post(() -> {
                 checkButton.setEnabled(true);
+                checkButton.setText("Check now");
                 refresh();
+                String pending = new UpdateManager(this).pendingName();
+                if (error != null) finished(false, error);
+                else finished(true, pending != null ? "version " + pending + " is ready. Tap Install."
+                        : new RemoteConfig(this).lastStatus());
             });
         }, "check-now").start();
     }
 
     private void installNow() {
+        if (workWhat != null) return;
         installButton.setEnabled(false);
         checkButton.setEnabled(false);
         log.setText("");
+        working("installing. About a minute, then Bubbie Truck restarts by itself. Keep the truck on.");
         com.woody.trucktools.remote.UpdateNotice.clear(this);
         new Thread(() -> {
             UpdateManager.Result r = new UpdateManager(this).installPending(line -> main.post(() -> log.append(line + "\n")));
             main.post(() -> {
-                if (r.error != null) log.append(r.error + "\n");
+                if (r.error != null) { log.append(r.error + "\n"); finished(false, r.error); }
+                else if (!r.installStarted) finished(false, "the install did not start. Tap Check now, then try again.");
                 installButton.setEnabled(true);
                 checkButton.setEnabled(true);
                 refresh();
@@ -129,6 +185,11 @@ public class UpdatesActivity extends Activity {
         row.addView(installButton);
         card.addView(row);
         root.addView(card);
+
+        stateLine = Ui.text(this, "", 20, Ui.WARN, true);
+        stateLine.setPadding(0, Ui.dp(this, 14), 0, 0);
+        stateLine.setVisibility(android.view.View.GONE);
+        card.addView(stateLine);
 
         log = Ui.text(this, "", 14, Ui.MUTED, false);
         root.addView(log);

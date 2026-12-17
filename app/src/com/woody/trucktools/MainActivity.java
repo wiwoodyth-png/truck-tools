@@ -214,10 +214,18 @@ public class MainActivity extends Activity {
         showHome.run();
         homeButton.setOnClickListener(v -> {
             homeButton.setEnabled(false);
+            homeButton.setText("Working\u2026");
             final boolean wasOn = HomeSetup.isOn(this);
             new Thread(() -> {
                 if (wasOn) HomeSetup.turnOff(getApplicationContext()); else HomeSetup.turnOn(getApplicationContext());
-                runOnUiThread(() -> { homeButton.setEnabled(true); showHome.run(); });
+                runOnUiThread(() -> {
+                    homeButton.setEnabled(true);
+                    showHome.run();
+                    boolean now = HomeSetup.isOn(this);
+                    android.widget.Toast.makeText(this, now == wasOn ? "Failed: the home screen did not change. Try once more."
+                            : now ? "Done: Home now opens the Bubbie Truck home screen."
+                            : "Done: Home now opens the original home screen.", android.widget.Toast.LENGTH_LONG).show();
+                });
             }).start();
         });
 
@@ -242,6 +250,29 @@ public class MainActivity extends Activity {
         bgButton.setOnClickListener(v -> {
             BackGuard.set(getApplicationContext(), !BackGuard.wanted(this));
             showBg.run();
+        });
+
+        // Top edge strip
+        LinearLayout es = Ui.card(this);
+        es.addView(Ui.title(this, "Swipe down from the top"));
+        final TextView esLine = Ui.text(this, "", 15, Ui.MUTED, false);
+        es.addView(esLine);
+        LinearLayout esr = Ui.row(this);
+        esr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        final android.widget.Button esButton = Ui.button(this, "", null);
+        esr.addView(esButton);
+        es.addView(esr);
+        root.addView(es);
+        final Runnable showEs = () -> {
+            boolean on = EdgeStrip.wanted(MainActivity.this);
+            esLine.setText(on ? "A swipe down from the very top edge opens the Bubbie Truck controls from any screen."
+                    : "A swipe down from the top opens the seller's panel, as before.");
+            esButton.setText(on ? "Use the seller's pull-down" : "Use the Bubbie Truck controls");
+        };
+        showEs.run();
+        esButton.setOnClickListener(v -> {
+            EdgeStrip.set(getApplicationContext(), !EdgeStrip.wanted(this));
+            showEs.run();
         });
 
         // Updates and remote

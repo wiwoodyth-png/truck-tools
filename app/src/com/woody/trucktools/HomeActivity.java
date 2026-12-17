@@ -40,12 +40,7 @@ public class HomeActivity extends Activity {
 
     private TextView clock, date, speed, status;
     private LocationManager lm;
-
-    private static final class Tile {
-        final String label, pkg, special;
-        Tile(String label, String pkg, String special) { this.label = label; this.pkg = pkg; this.special = special; }
-    }
-
+    private LinearLayout right;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -68,6 +63,7 @@ public class HomeActivity extends Activity {
         // again so the Home key keeps coming here.
         final android.content.Context app = getApplicationContext();
         new Thread(() -> HomeSetup.claim(app, false), "home-claim").start();
+        if (right != null) fillTiles();   // an app may have been installed or removed meanwhile
         tick();
         registerReceiver(ticker, new IntentFilter(Intent.ACTION_TIME_TICK));
         startGps();
@@ -176,31 +172,11 @@ public class HomeActivity extends Activity {
         left.addView(status);
         main.addView(left);
 
-        // Right: CarPlay big, then up to four favourites in a 2 x 2 grid.
-        LinearLayout right = Ui.row(this);
+        // Right: CarPlay big, then the tiles Woody arranged (HomeTiles).
+        right = Ui.row(this);
         right.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2.1f));
         PackageManager pm = getPackageManager();
-        List<Tile> favs = new ArrayList<>();
-        for (Tile t : favourites()) {
-            if (t.pkg == null || pm.getLaunchIntentForPackage(t.pkg) != null) favs.add(t);
-        }
-        Tile hero = null;
-        for (Tile t : favs) if ("com.syu.carlink".equals(t.pkg)) hero = t;
-        if (hero != null) {
-            favs.remove(hero);
-            right.addView(tile(hero, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f));
-        }
-        LinearLayout grid = Ui.column(this);
-        grid.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.85f));
-        for (int r = 0; r < 2; r++) {
-            LinearLayout row = Ui.row(this);
-            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            for (int i = r * 2; i < Math.min(favs.size(), r * 2 + 2); i++) {
-                row.addView(tile(favs.get(i), false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            }
-            grid.addView(row);
-        }
-        right.addView(grid);
+        fillTiles();
         main.addView(right);
 
         // Bottom: small buttons for everything else.
@@ -209,9 +185,10 @@ public class HomeActivity extends Activity {
         dock.setPadding(0, Ui.dp(this, 10), 0, 0);
         dock.addView(small("Controls", () -> openControls()));
         dock.addView(small("All apps", () -> startActivity(new Intent(this, AppsActivity.class))));
-        if (pm.getLaunchIntentForPackage("com.syu.eq") != null) dock.addView(small("Equalizer", () -> launch("com.syu.eq")));
+        dock.addView(small("Equalizer", () -> HomeTiles.openEqualizer(this)));
         if (pm.getLaunchIntentForPackage("com.syu.settings") != null) dock.addView(small("Settings", () -> launch("com.syu.settings")));
         dock.addView(small("Bubbie Truck", () -> startActivity(new Intent(this, MainActivity.class))));
+        dock.addView(small("Edit tiles", () -> editMenu(null)));
         View gap = new View(this);
         dock.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
         dock.addView(small("Original home screen", () -> HomeSetup.openOriginal(this)));
@@ -219,63 +196,161 @@ public class HomeActivity extends Activity {
         return page;
     }
 
-    /**
-     * The tiles on the right. Default is a guess at Woody's everyday apps; it can be changed
-     * remotely without an update: settings put global bubbie_home_apps pkg1,pkg2,... (first
-     * com.syu.carlink becomes the big tile).
-     */
-    private List<Tile> favourites() {
-        List<Tile> out = new ArrayList<>();
-        String list = null;
-        try { list = android.provider.Settings.Global.getString(getContentResolver(), "bubbie_home_apps"); } catch (Exception ignored) { }
-        if (list == null || list.trim().isEmpty()) {
-            list = "com.syu.carlink,com.google.android.apps.maps,com.syu.bt,com.syu.radio,com.google.android.youtube";
+    /** Draws the right side again from the saved tile list. */
+    private void fillTiles() {
+        right.removeAllViews();
+        boolean hero = getPackageManager().getLaunchIntentForPackage(CarPlayRecovery.CARLINK) != null;
+        if (hero) {
+            right.addView(tile("app:" + CarPlayRecovery.CARLINK, true),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f));
         }
-        PackageManager pm = getPackageManager();
-        for (String pkg : list.split(",")) {
-            pkg = pkg.trim();
-            if (pkg.isEmpty()) continue;
-            String label = pkg;
-            if ("com.syu.carlink".equals(pkg)) label = "CarPlay";
-            else if ("com.syu.bt".equals(pkg)) label = "Phone";
-            else if ("com.syu.radio".equals(pkg)) label = "Radio";
-            else {
-                try { label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))); } catch (Exception ignored) { }
+        List<String> show = new ArrayList<>();
+        for (String e : HomeTiles.load(this)) if (HomeTiles.usable(this, e)) show.add(e);
+        LinearLayout grid = Ui.column(this);
+        grid.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.85f));
+        int cols = show.size() <= 4 ? 2 : 3;
+        int rows = Math.max(2, (show.size() + cols - 1) / cols);
+        for (int r = 0; r < rows; r++) {
+            LinearLayout row = Ui.row(this);
+            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            for (int i = r * cols; i < r * cols + cols; i++) {
+                View v = i < show.size() ? tile(show.get(i), false) : new View(this);
+                row.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             }
-            out.add(new Tile(label, pkg, null));
-            if (out.size() >= 5) break;
+            grid.addView(row);
         }
-        return out;
+        if (show.isEmpty()) {
+            TextView hint = Ui.text(this, "No tiles yet. Tap Edit tiles below to add some.", 18, Ui.MUTED, false);
+            hint.setGravity(Gravity.CENTER);
+            grid.addView(hint, 0);
+        }
+        right.addView(grid);
     }
 
-    private View tile(Tile t, boolean hero) {
+    private View tile(final String entry, boolean hero) {
+        boolean small = !hero && HomeTiles.load(this).size() > 4;
         LinearLayout box = Ui.column(this);
         box.setGravity(Gravity.CENTER);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Ui.CARD);
         bg.setCornerRadius(Ui.dp(this, 22));
         box.setBackground(bg);
-        ImageView icon = new ImageView(this);
-        Drawable d = null;
-        try {
-            if ("com.syu.carlink".equals(t.pkg)) d = getDrawable(R.drawable.ic_carplay);
-            else if (t.pkg != null) d = getPackageManager().getApplicationIcon(t.pkg);
-        } catch (Exception ignored) {
+        int s = Ui.dp(this, hero ? 120 : small ? 52 : 64);
+        Drawable d = hero ? getDrawable(R.drawable.ic_carplay) : HomeTiles.icon(this, entry);
+        if (d != null) {
+            ImageView icon = new ImageView(this);
+            icon.setImageDrawable(d);
+            box.addView(icon, new LinearLayout.LayoutParams(s, s));
+        } else {
+            // Quick action: a round badge with a short sign in it.
+            TextView badge = Ui.text(this, HomeTiles.glyph(entry), small ? 20 : 24, Ui.BG, true);
+            badge.setGravity(Gravity.CENTER);
+            GradientDrawable round = new GradientDrawable();
+            round.setShape(GradientDrawable.OVAL);
+            round.setColor(Ui.ACCENT);
+            badge.setBackground(round);
+            box.addView(badge, new LinearLayout.LayoutParams(s, s));
         }
-        if (d != null) icon.setImageDrawable(d);
-        int s = Ui.dp(this, hero ? 120 : 64);
-        box.addView(icon, new LinearLayout.LayoutParams(s, s));
-        TextView label = Ui.text(this, t.label, hero ? 26 : 19, Ui.TEXT, true);
+        final String name = hero ? "CarPlay" : HomeTiles.label(this, entry);
+        TextView label = Ui.text(this, name, hero ? 26 : small ? 16 : 19, Ui.TEXT, true);
         label.setGravity(Gravity.CENTER);
-        label.setPadding(0, Ui.dp(this, hero ? 16 : 8), 0, 0);
+        label.setMaxLines(1);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setPadding(Ui.dp(this, 6), Ui.dp(this, hero ? 16 : 8), Ui.dp(this, 6), 0);
         box.addView(label);
-        box.setOnClickListener(v -> open(t));
+        box.setOnClickListener(v -> HomeTiles.run(this, entry));
+        Ui.press(box, 22);
+        box.setOnLongClickListener(v -> { editMenu(hero ? null : entry); return true; });
         // Margins come from a wrapper so the weight set by the caller still applies.
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
         int m = Ui.dp(this, 7);
         wrap.setPadding(m, m, m, m);
         wrap.addView(box, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return wrap;
+    }
+
+    // ---- arranging the tiles ----------------------------------------------------------------
+
+    /** Long press on a tile (entry) or the Edit tiles button (null). */
+    private void editMenu(final String entry) {
+        final List<String> tiles = HomeTiles.load(this);
+        final int at = entry == null ? -1 : tiles.indexOf(entry);
+        final List<String> names = new ArrayList<>();
+        final List<Runnable> does = new ArrayList<>();
+        if (at >= 0) {
+            if (at > 0) { names.add("Move earlier"); does.add(() -> { tiles.remove(at); tiles.add(at - 1, entry); saved(tiles, "Moved"); }); }
+            if (at < tiles.size() - 1) { names.add("Move later"); does.add(() -> { tiles.remove(at); tiles.add(at + 1, entry); saved(tiles, "Moved"); }); }
+            names.add("Remove this tile"); does.add(() -> { tiles.remove(at); saved(tiles, "Removed. Add it back any time with Edit tiles."); });
+        }
+        names.add("Add a tile"); does.add(this::addPicker);
+        names.add("Back to the starting tiles"); does.add(() -> { HomeTiles.reset(this); fillTiles(); toast("Starting tiles are back"); });
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(at >= 0 ? HomeTiles.label(this, entry) : "Home screen tiles")
+                .setAdapter(bigRows(names), (d, which) -> does.get(which).run())
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    /** Menu rows big enough to hit from the driver's seat. */
+    private android.widget.ListAdapter bigRows(List<String> names) {
+        return new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {
+            @Override public View getView(int pos, View old, ViewGroup parent) {
+                TextView t = (TextView) super.getView(pos, old, parent);
+                t.setTextSize(21);
+                t.setMinHeight(Ui.dp(HomeActivity.this, 62));
+                t.setPadding(Ui.dp(HomeActivity.this, 26), 0, Ui.dp(HomeActivity.this, 26), 0);
+                return t;
+            }
+        };
+    }
+
+    private void saved(List<String> tiles, String say) {
+        HomeTiles.save(this, tiles);
+        fillTiles();
+        toast(say);
+    }
+
+    private void toast(String s) {
+        android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** Quick actions first, then every app with an icon, minus what is already on the screen. */
+    private void addPicker() {
+        final List<String> tiles = HomeTiles.load(this);
+        if (tiles.size() >= HomeTiles.MAX) {
+            toast("The screen is full (" + HomeTiles.MAX + " tiles). Remove one first.");
+            return;
+        }
+        final List<String> entries = new ArrayList<>();
+        final List<String> names = new ArrayList<>();
+        for (String[] a : HomeTiles.ACTIONS) {
+            String e = "act:" + a[0];
+            if (!tiles.contains(e)) { entries.add(e); names.add("Quick: " + a[1]); }
+        }
+        PackageManager pm = getPackageManager();
+        Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<String[]> apps = new ArrayList<>();
+        try {
+            for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
+                String pkg = ri.activityInfo.packageName;
+                String e = "app:" + pkg;
+                if (tiles.contains(e) || CarPlayRecovery.CARLINK.equals(pkg) || getPackageName().equals(pkg)) continue;
+                boolean dup = false;
+                for (String[] x : apps) if (x[0].equals(e)) dup = true;
+                if (!dup) apps.add(new String[] {e, HomeTiles.label(this, e)});
+            }
+        } catch (Exception ignored) {
+        }
+        java.util.Collections.sort(apps, (x, y) -> x[1].compareToIgnoreCase(y[1]));
+        for (String[] x : apps) { entries.add(x[0]); names.add(x[1]); }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Add a tile")
+                .setAdapter(bigRows(names), (d, which) -> {
+                    tiles.add(entries.get(which));
+                    saved(tiles, "Added " + names.get(which).replace("Quick: ", ""));
+                })
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     private View small(String text, Runnable r) {
@@ -290,6 +365,7 @@ public class HomeActivity extends Activity {
         lp.setMargins(Ui.dp(this, 7), 0, Ui.dp(this, 7), 0);
         b.setLayoutParams(lp);
         b.setOnClickListener(x -> { try { r.run(); } catch (Exception ignored) { } });
+        Ui.press(b, 18);
         return b;
     }
 
@@ -316,20 +392,5 @@ public class HomeActivity extends Activity {
     private void launch(String pkg) {
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-    }
-
-    private void open(Tile t) {
-        try {
-            if ("tools".equals(t.special)) {
-                startActivity(new Intent(this, MainActivity.class));
-            } else if ("apps".equals(t.special)) {
-                startActivity(new Intent(this, AppsActivity.class));
-            } else {
-                Intent i = getPackageManager().getLaunchIntentForPackage(t.pkg);
-                if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            }
-        } catch (Exception e) {
-            android.widget.Toast.makeText(this, "Could not open " + t.label, android.widget.Toast.LENGTH_SHORT).show();
-        }
     }
 }

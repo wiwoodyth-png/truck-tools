@@ -86,6 +86,7 @@ public class AutoBrightnessService extends Service {
         } else {
             new Thread(() -> HomeSetup.keep(getApplicationContext()), "home-keep").start();
         }
+        EdgeStrip.start(this);   // swipe down from the top edge opens our controls (off switch in the app)
         BackGuard.start(this);   // Back on CarPlay goes Home (off switch in the app)
         toolkit = new Toolkit(this);
         toolkit.setConnectionListener(new Toolkit.ConnectionListener() {

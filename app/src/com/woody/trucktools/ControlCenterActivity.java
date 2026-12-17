@@ -32,7 +32,13 @@ import java.util.Locale;
  */
 public class ControlCenterActivity extends Activity {
     private Toolkit toolkit;
-    private TextView autoTile, wifiTile, btTile;
+    private TextView autoTile, wifiTile, btTile, statusLine;
+    /** The CarPlay restart outlives this screen, so its progress is kept here for the next one. */
+    private static volatile String carplayStatus;
+    private static volatile int carplayColor = Ui.WARN;
+    private static volatile long carplayStatusAt;
+    private static volatile boolean carplayRunning;
+    private static ControlCenterActivity showing;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -41,6 +47,38 @@ public class ControlCenterActivity extends Activity {
         toolkit.bind();
         setContentView(build());
         if (getIntent().getBooleanExtra("offerReboot", false)) confirmReboot(true);
+        if ("carplay".equals(getIntent().getStringExtra("run"))) restartCarPlay();
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i.getBooleanExtra("offerReboot", false)) confirmReboot(true);
+        if ("carplay".equals(i.getStringExtra("run"))) restartCarPlay();
+    }
+
+    @Override
+    protected void onPause() {
+        if (showing == this) showing = null;
+        super.onPause();
+    }
+
+    /** Working, done or failed, in words, at the bottom of the panel. */
+    private void showStatus() {
+        if (statusLine == null) return;
+        boolean fresh = carplayStatus != null && (carplayRunning || System.currentTimeMillis() - carplayStatusAt < 120000);
+        statusLine.setText(fresh ? carplayStatus : "Swipe up or tap outside to close");
+        statusLine.setTextColor(fresh ? carplayColor : Ui.MUTED);
+        statusLine.setTextSize(fresh ? 17 : 13);
+    }
+
+    private static void carplaySay(String text, int color, boolean running) {
+        carplayStatus = text;
+        carplayColor = color;
+        carplayRunning = running;
+        carplayStatusAt = System.currentTimeMillis();
+        ControlCenterActivity a = showing;
+        if (a != null) a.showStatus();
     }
 
     @Override
@@ -52,6 +90,8 @@ public class ControlCenterActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        showing = this;
+        showStatus();
         refreshToggles();
     }
 
@@ -152,7 +192,7 @@ public class ControlCenterActivity extends Activity {
         right.addView(sc1);
         LinearLayout sc2 = Ui.row(this);
         sc2.setPadding(0, Ui.dp(this, 10), 0, 0);
-        sc2.addView(pill("Equalizer", v -> launch("com.syu.eq")), weighted());
+        sc2.addView(pill("Equalizer", v -> { HomeTiles.openEqualizer(this); finish(); }), weighted());
         sc2.addView(pill("Settings", v -> launch("com.syu.settings")), weighted());
         sc2.addView(pill("Bubbie", v -> startActivity(new Intent(this, MainActivity.class))), weighted());
         right.addView(sc2);
@@ -166,10 +206,10 @@ public class ControlCenterActivity extends Activity {
         power.addView(ru, weighted());
         right.addView(power);
 
-        TextView hint = Ui.text(this, "Swipe up or tap outside to close", 13, Ui.MUTED, false);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, Ui.dp(this, 12), 0, 0);
-        panel.addView(hint);
+        statusLine = Ui.text(this, "Swipe up or tap outside to close", 13, Ui.MUTED, true);
+        statusLine.setGravity(Gravity.CENTER);
+        statusLine.setPadding(0, Ui.dp(this, 12), 0, 0);
+        panel.addView(statusLine);
         return scrim;
     }
 
@@ -199,11 +239,22 @@ public class ControlCenterActivity extends Activity {
     private void restartCarPlay() {
         final Context app = getApplicationContext();
         final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        if (carplayRunning) {
+            android.widget.Toast.makeText(app, "CarPlay restart is already running", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        carplaySay("Working: restarting CarPlay. This can take up to 2 minutes.", Ui.WARN, true);
         CarPlayRecovery.run(app, new CarPlayRecovery.Callback() {
             @Override public void status(String text) {
-                main.post(() -> android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show());
+                main.post(() -> {
+                    carplaySay("Working: " + text, Ui.WARN, true);
+                    android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show();
+                });
             }
             @Override public void done(boolean up) {
+                main.post(() -> carplaySay(up ? "Done: CarPlay is back."
+                        : CarPlayRecovery.lastBlockedByStick ? "Not done: a USB stick is on the port. Pull it out and CarPlay comes back."
+                        : "Failed: CarPlay did not come back.", up ? Ui.GOOD : Ui.BAD, false));
                 if (up || CarPlayRecovery.lastBlockedByStick) return;   // a stick on the port: restarting cannot help
                 main.post(() -> {
                     try {
@@ -277,6 +328,7 @@ public class ControlCenterActivity extends Activity {
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(Ui.dp(this, 78));
         t.setOnClickListener(l);
+        Ui.press(t, 20);
         on(t, false);
         return t;
     }
@@ -299,6 +351,7 @@ public class ControlCenterActivity extends Activity {
         g.setCornerRadius(Ui.dp(this, 18));
         t.setBackground(g);
         t.setOnClickListener(l);
+        Ui.press(t, 18);
         return t;
     }
 
