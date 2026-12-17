@@ -149,3 +149,17 @@ app records them in every report so the first drives confirm or correct them):
   guide, one-key-navi and Tima apps. One at a time, reboot between. NEVER: `com.android.launcher74`,
   `com.syu.ms`, `.us`, `.ss`, `.eq`, `.carlink`, `.ps`, `.canbus`, `.bt`, `.radio`, `.frontvideo`,
   `.steer`, `.settings`, `com.fyt.screenbutton`, SystemUI.
+- Bluetooth (seen in the truck's reports, 16 Dec 2026): the unit runs the standard Android stack
+  (`sys.fyt.bluetooth_type` 0) with `HeadsetClientService`, `PbapClientService` and
+  `A2dpSinkService`, so paired devices, hands-free calls and serial (SPP) links go through normal
+  Android APIs. `PhoneActivity` uses the hidden `android.bluetooth.BluetoothHeadsetClient`
+  (profile 16) by reflection; all its methods exist on API 27 (checked on the emulator), but no
+  call has been made on the truck yet, so the Phone tile should stay on `com.syu.bt` until one
+  test call (dial, answer, hang up, sound in the speakers) passes. With CarPlay connected the
+  iPhone has no Bluetooth phone link, so the screen is for times without CarPlay.
+- Engine log (0.10.0): `ObdLog` starts with each trip only when a paired device's name looks like
+  an OBD2 adapter (or its address is in global `trucktools_obd_mac`, or `trucktools_obd_tcp` holds
+  host:port for a Wi-Fi adapter or the test server). It sends read requests only (modes 01, 03,
+  07, 09; never 04) and queues `obd-<trip stamp>.txt` in the format of the reports repo's
+  `site/README.md`. Off: `settings put global trucktools_obd 0`. Parser check with canned
+  replies: `app/test/obd/run.sh`. No adapter has been on the truck yet.

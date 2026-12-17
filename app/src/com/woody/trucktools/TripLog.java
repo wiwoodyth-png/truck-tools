@@ -72,6 +72,7 @@ final class TripLog {
     void start() {
         try {
             recover();
+            ObdLog.recover(ctx);
         } catch (Throwable t) {
             Log.w(TAG, "trip recovery failed", t);
         }
@@ -152,6 +153,7 @@ final class TripLog {
         if (startFix != l) point(startFix, startFix.getTime());
         handler.postDelayed(idleCheck, 30_000);
         Log.i(TAG, "trip started");
+        ObdLog.begin(ctx, stamp(now));
     }
 
     private void point(Location l, long now) {
@@ -171,6 +173,7 @@ final class TripLog {
 
     /** Ends a running trip (screen off, standing still, service stopping). Safe to call any time. */
     void end(String why) {
+        ObdLog.end();
         if (!inTrip) return;
         inTrip = false;
         handler.removeCallbacks(idleCheck);
