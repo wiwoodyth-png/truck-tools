@@ -1,0 +1,178 @@
+package com.woody.trucktools;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.util.Log;
+
+import java.util.Locale;
+
+/**
+ * The unit's sound equalizer, driven the way the seller's own equalizer app drives it.
+ *
+ * On this unit the sound runs through a software effect (JamesDSP). The seller's app com.syu.eq
+ * keeps the 15 band values in the property persist.fyt.ValueForEQ ("-6.0,-5.0,...", exactly 15
+ * numbers, each -12 to +12) and re-applies them when its service is started with the action
+ * com.syu.flashEQ (read from the seller's code, 16 Dec 2026). The core service starts the same
+ * action at every boot, so what is written here stays. The chip sound commands do nothing on
+ * this unit. This class writes the same property and starts the same service, so nothing of the
+ * seller's is replaced. Opening the seller's own equalizer and moving a slider there overwrites it.
+ *
+ * The bass boost amount (persist.fyt.ValueForBass) is left alone: the seller's app writes it as
+ * "80.0" but reads it back as a whole number, so what it really does on this unit is unknown.
+ *
+ * Before the first change the truck's own values are saved, and Reset puts exactly those back.
+ * Only the system build may write the properties; plan B reports that it cannot.
+ */
+final class Equalizer {
+    private static final String TAG = "TruckTools.Eq";
+    static final String PROP_EQ = "persist.fyt.ValueForEQ";
+    static final String ACTION_APPLY = "com.syu.flashEQ";
+    static final String EQ_APP = "com.syu.eq";
+    static final int BANDS = 15;
+    static final float LIMIT = 10f;          // most a band is ever pushed, up or down
+    static final int SLIDER = 10;            // Bass / Mid / Treble go from -10 to +10
+
+    /** What the truck had on 16 Dec 2026, used only if nothing was saved before a first change. */
+    static final float[] SELLER = {-6, -5, -3, -1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, -2};
+
+    static final String[] PRESET_NAMES = {"Flat", "Rock", "Talk", "Bass boost", "Seller's setting"};
+    private static final float[][] PRESETS = {
+            {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+            {4, 4, 3, 2, 0, -1, -2, -1, 0, 1, 2, 3, 4, 4, 3},
+            {-4, -4, -3, -2, 0, 1, 2, 3, 3, 3, 2, 1, 0, -1, -2},
+            {6, 6, 5, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+            null,   // the saved original
+    };
+    // How much each slider moves each band, low bands first.
+    private static final float[] W_BASS = {1f, 1f, 0.9f, 0.7f, 0.4f, 0.15f, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    private static final float[] W_MID = {0, 0, 0, 0.1f, 0.3f, 0.6f, 0.9f, 1f, 0.9f, 0.6f, 0.3f, 0.1f, 0, 0, 0};
+    private static final float[] W_TREBLE = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15f, 0.4f, 0.7f, 0.9f, 1f, 1f};
+
+    private Equalizer() {
+    }
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("eq", Context.MODE_PRIVATE);
+    }
+
+    // ---- the picture Woody set ---------------------------------------------------------------
+
+    static int preset(Context c) { return prefs(c).getInt("preset", PRESETS.length - 1); }
+    static int bass(Context c) { return prefs(c).getInt("bass", 0); }
+    static int mid(Context c) { return prefs(c).getInt("mid", 0); }
+    static int treble(Context c) { return prefs(c).getInt("treble", 0); }
+
+    /** The 15 band values for a preset plus the three sliders, each kept within the limit. */
+    static float[] curve(Context c, int preset, int bass, int mid, int treble) {
+        float[] base = preset >= 0 && preset < PRESETS.length && PRESETS[preset] != null
+                ? PRESETS[preset] : original(c);
+        float[] out = new float[BANDS];
+        for (int i = 0; i < BANDS; i++) {
+            float v = base[i] + bass * W_BASS[i] + mid * W_MID[i] + treble * W_TREBLE[i];
+            v = Math.round(v * 2f) / 2f;                 // half steps
+            out[i] = Math.max(-LIMIT, Math.min(LIMIT, v));
+        }
+        return out;
+    }
+
+    static String format(float[] bands) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < bands.length; i++) {
+            if (i > 0) b.append(',');
+            b.append(String.format(Locale.US, "%.1f", bands[i]));
+        }
+        return b.toString();
+    }
+
+    /** Parses "a,b,c..." into exactly 15 numbers, or null when it is not that. */
+    static float[] parse(String s) {
+        if (s == null) return null;
+        String[] p = s.trim().split(",");
+        if (p.length != BANDS) return null;
+        float[] out = new float[BANDS];
+        try {
+            for (int i = 0; i < BANDS; i++) out[i] = Float.parseFloat(p[i].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return out;
+    }
+
+    // ---- the unit ----------------------------------------------------------------------------
+
+    /** The values in force on the unit right now, or null when the property is empty or odd. */
+    static float[] onUnit() {
+        return parse(getProp(PROP_EQ));
+    }
+
+    /** The values the truck had before our first change (saved then), else the known seller set. */
+    static float[] original(Context c) {
+        float[] saved = parse(prefs(c).getString("origEq", null));
+        return saved != null ? saved : SELLER;
+    }
+
+    private static void saveOriginalOnce(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.contains("origSaved")) return;
+        String eq = getProp(PROP_EQ);
+        SharedPreferences.Editor e = p.edit().putBoolean("origSaved", true);
+        if (parse(eq) != null) e.putString("origEq", eq);
+        e.commit();
+        Log.i(TAG, "saved the truck's own setting: " + eq);
+    }
+
+    /**
+     * Stores the choice and applies it. Returns null when it worked, else a short reason for the
+     * screen. Safe to call from any thread.
+     */
+    static String set(Context c, int preset, int bass, int mid, int treble) {
+        saveOriginalOnce(c);
+        prefs(c).edit().putInt("preset", preset).putInt("bass", bass).putInt("mid", mid)
+                .putInt("treble", treble).apply();
+        return write(c, format(curve(c, preset, bass, mid, treble)));
+    }
+
+    /** Puts back exactly what the truck had before our first change. */
+    static String reset(Context c) {
+        saveOriginalOnce(c);
+        SharedPreferences p = prefs(c);
+        p.edit().putInt("preset", PRESETS.length - 1).putInt("bass", 0).putInt("mid", 0)
+                .putInt("treble", 0).apply();
+        return write(c, format(original(c)));
+    }
+
+    private static String write(Context c, String eq) {
+        try {
+            if (!setProp(PROP_EQ, eq)) return "This build may not change the sound setting.";
+            if (!eq.equals(getProp(PROP_EQ))) return "The unit did not keep the new setting.";
+            // The seller's equalizer service reads the property and pushes it into the effect.
+            Object started = c.startService(new Intent(ACTION_APPLY).setPackage(EQ_APP));
+            Log.i(TAG, "applied " + eq + (started == null ? " (saved; the seller's equalizer did not answer)" : ""));
+            return started == null ? "Saved. It takes effect at the next start of the unit." : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "equalizer write failed", t);
+            return "Could not change the sound setting.";
+        }
+    }
+
+    static String getProp(String name) {
+        try {
+            return (String) Class.forName("android.os.SystemProperties")
+                    .getMethod("get", String.class, String.class).invoke(null, name, "");
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static boolean setProp(String name, String value) {
+        try {
+            Class.forName("android.os.SystemProperties")
+                    .getMethod("set", String.class, String.class).invoke(null, name, value);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "setprop " + name + " refused: " + t);
+            return false;
+        }
+    }
+}
