@@ -156,6 +156,40 @@ final class Equalizer {
         }
     }
 
+    // ---- lip-sync test: the whole sound effect on or off ----------------------------------------
+
+    static final String PROP_PROCESSING = "persist.fyt.ASPEnable";
+
+    /** True when the unit's sound effect (equalizer, bass boost) is on. The seller's default is on. */
+    static boolean processingOn() {
+        return !"false".equals(getProp(PROP_PROCESSING));
+    }
+
+    /**
+     * Switches the seller's whole sound effect on or off, the way the seller's own code does
+     * (their master switch, then the same re-apply). Off means no equalizer at all, which is the
+     * test for whether the effect is what delays the sound behind the picture. The value from
+     * before our first change is remembered. Returns null when it worked, else a short reason.
+     */
+    static String setProcessing(Context c, boolean on) {
+        try {
+            SharedPreferences p = prefs(c);
+            if (!p.contains("origProcessing")) {
+                p.edit().putString("origProcessing", getProp(PROP_PROCESSING)).commit();
+            }
+            String v = on ? "true" : "false";
+            if (!setProp(PROP_PROCESSING, v)) return "This build may not change the sound setting.";
+            if (!v.equals(getProp(PROP_PROCESSING))) return "The unit did not keep the new setting.";
+            Object started = c.startService(new Intent(ACTION_APPLY).setPackage(EQ_APP));
+            Log.i(TAG, "sound processing " + (on ? "on" : "off")
+                    + (started == null ? " (saved; the seller's equalizer did not answer)" : ""));
+            return started == null ? "Saved. It takes effect at the next start of the unit." : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "processing switch failed", t);
+            return "Could not change the sound setting.";
+        }
+    }
+
     static String getProp(String name) {
         try {
             return (String) Class.forName("android.os.SystemProperties")

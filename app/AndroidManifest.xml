@@ -78,6 +78,10 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
+            android:name=".BootPictureActivity"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
             android:name=".EqActivity"
             android:screenOrientation="sensorLandscape" />
 
