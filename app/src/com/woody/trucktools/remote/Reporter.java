@@ -46,6 +46,8 @@ public final class Reporter {
                 + "device " + Build.MANUFACTURER + " " + Build.MODEL + " / " + Build.DEVICE + "\n"
                 + "build " + Build.DISPLAY + "\n"
                 + "last check " + config.lastStatus() + "\n"
+                + com.woody.trucktools.UnitState.line() + "\n"
+                + "\ncarplay link changes:\n" + com.woody.trucktools.UnitState.linkHistory()
                 + "\nwheel codes heard (main update 133):\n" + com.woody.trucktools.WheelButtons.recent();
     }
 

@@ -13,6 +13,15 @@ final class Fyt {
     static final int MAIN_U_BRIGHT_LEVEL = 31;       // ints[0] = current level 0..100
     static final int MAIN_U_BRIGHT_LEVEL_DAY = 32;
     static final int MAIN_U_BRIGHT_LEVEL_NIGHT = 33;
+    // From the vendor code (com.syu.ms q0/i, com.syu.cs FinalMain), 16 Dec 2026; see UnitState.
+    static final int MAIN_U_SLEEP_WAKE = 43;         // ints[0] = 0 going to sleep, 1 awake
+    static final int MAIN_U_ACC_ON = 50;             // ints[0] = 1 ignition on, 0 off
+    static final int MAIN_C_KEY = 133;               // ints[0] = key function code: same path as a real button
+    static final int MAIN_U_CARLINK = 182;           // ints = [linkMode, linkState]; state 5 = CarPlay connected
+    static final int MODULE_BT = 2;
+    static final int BT_U_PHONE_STATE = 9;           // ints[0]: 2 idle, 3 dialing, 4 ringing, 5 talking, 7 multi
+    // Key function codes the core service routes to whatever is playing or calling (CarPlay included).
+    static final int KEY_CALL = 5, KEY_END = 6, KEY_NEXT = 87, KEY_PREV = 88;
 
     // Steer module (10). Seen in com.syu.steer: SteerActivity sends cmd(10, 2, 1) on resume
     // and cmd(10, 2, 0) on pause; CarServiceForSteer reads update 3 as [channel, value].

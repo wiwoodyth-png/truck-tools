@@ -83,6 +83,8 @@ public class AutoBrightnessService extends Service {
                 HomeSetup.turnOn(getApplicationContext());
                 hp.edit().putBoolean("offered", true).commit();
             }, "home-setup").start();
+        } else {
+            new Thread(() -> HomeSetup.keep(getApplicationContext()), "home-keep").start();
         }
         toolkit = new Toolkit(this);
         toolkit.setConnectionListener(new Toolkit.ConnectionListener() {
@@ -106,6 +108,7 @@ public class AutoBrightnessService extends Service {
         trips.start();
         watchNetwork();
         wifiBackOn("start");
+        watchUnit();
         lampReg = toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_LAMPLET, new Toolkit.Listener() {
             @Override
             public void onUpdate(int module, int code, int[] ints) {
@@ -158,6 +161,54 @@ public class AutoBrightnessService extends Service {
         } catch (Throwable t) {
             Log.w(TAG, "network watch failed", t);
         }
+    }
+
+    /**
+     * CarPlay link, phone call and ignition, as the core service reports them (see UnitState).
+     * Ignition off ends the trip and the manual brightness hold; ignition on (or waking from
+     * sleep) switches Wi-Fi back on, makes sure our home screen is still the default and checks
+     * in. The registrations live as long as the service; unbind() drops them.
+     */
+    private void watchUnit() {
+        toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_CARLINK, new Toolkit.Listener() {
+            @Override public void onUpdate(int m, int c, int[] ints) {
+                try { UnitState.onLink(AutoBrightnessService.this, ints); } catch (Throwable t) { Log.w(TAG, "link update failed", t); }
+            }
+        });
+        toolkit.register(Fyt.MODULE_BT, Fyt.BT_U_PHONE_STATE, new Toolkit.Listener() {
+            @Override public void onUpdate(int m, int c, int[] ints) {
+                if (ints != null && ints.length > 0) UnitState.btPhone = ints[0];
+            }
+        });
+        Toolkit.Listener power = new Toolkit.Listener() {
+            @Override public void onUpdate(int m, int code, int[] ints) {
+                if (ints == null || ints.length == 0) return;
+                try {
+                    boolean on = ints[0] == 1;
+                    if (code == Fyt.MAIN_U_ACC_ON) {
+                        if (UnitState.acc == ints[0]) return;
+                        boolean first = UnitState.acc < 0;
+                        UnitState.acc = ints[0];
+                        if (first) return; // the starting value, not a change
+                    }
+                    Log.i(TAG, (code == Fyt.MAIN_U_ACC_ON ? "ignition " : "unit awake ") + (on ? "on" : "off"));
+                    if (!on) {
+                        endManualHold("ignition off");
+                        if (trips != null) trips.end("ignition off");
+                    } else {
+                        wifiBackOn("ignition on");
+                        new Thread(new Runnable() {
+                            @Override public void run() { HomeSetup.keep(getApplicationContext()); }
+                        }, "home-keep").start();
+                        com.woody.trucktools.remote.RemoteJob.runSoon(getApplicationContext());
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "power update failed", t);
+                }
+            }
+        };
+        toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_ACC_ON, power);
+        toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_SLEEP_WAKE, power);
     }
 
     /**

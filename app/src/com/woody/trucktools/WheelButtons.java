@@ -45,12 +45,14 @@ public final class WheelButtons {
 
     private final Context ctx;
     private Toolkit.Registration reg;
+    private Toolkit toolkit;
 
     WheelButtons(Context ctx) {
         this.ctx = ctx.getApplicationContext();
     }
 
     void start(Toolkit toolkit) {
+        this.toolkit = toolkit;
         reg = toolkit.register(Toolkit.MODULE_MAIN, MAIN_U_KEY, new Toolkit.Listener() {
             @Override
             public void onUpdate(int module, int code, int[] ints) {
@@ -87,16 +89,18 @@ public final class WheelButtons {
         switch (fn) {
             case CODE_NEXT_SMART:
                 did = ringing ? "answer" : "next track";
-                key(ringing ? KeyEvent.KEYCODE_CALL : KeyEvent.KEYCODE_MEDIA_NEXT);
+                press(ringing ? Fyt.KEY_CALL : Fyt.KEY_NEXT, ringing ? KeyEvent.KEYCODE_CALL : KeyEvent.KEYCODE_MEDIA_NEXT);
                 break;
             case CODE_PREV_SMART:
                 did = ringing || inCall ? "hang up" : "previous track";
-                key(ringing || inCall ? KeyEvent.KEYCODE_ENDCALL : KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                press(ringing || inCall ? Fyt.KEY_END : Fyt.KEY_PREV,
+                        ringing || inCall ? KeyEvent.KEYCODE_ENDCALL : KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                 break;
             default:
                 did = "not ours";
         }
-        remember(java.util.Arrays.toString(ints) + " ringing=" + ringing + " inCall=" + inCall + " -> " + did);
+        remember(java.util.Arrays.toString(ints) + " ringing=" + ringing + " inCall=" + inCall
+                + " bt=" + UnitState.btPhone + " link=" + UnitState.linkState + " -> " + did);
     }
 
     private static void remember(String line) {
@@ -114,6 +118,8 @@ public final class WheelButtons {
      * checked. If neither works on the unit, this becomes a reading from the Bluetooth module.
      */
     private boolean ringing() {
+        // The core service's own Bluetooth phone state, when it has reported one.
+        if (UnitState.btPhone >= 0 && UnitState.ringing()) return true;
         try {
             TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
             if (tm != null && tm.getCallState() == TelephonyManager.CALL_STATE_RINGING) return true;
@@ -129,6 +135,7 @@ public final class WheelButtons {
 
     /** True during a phone call (not ringing). Same guess and checks as ringing(). */
     private boolean inCall() {
+        if (UnitState.btPhone >= 0 && UnitState.inCall()) return true;
         try {
             TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
             if (tm != null && tm.getCallState() == TelephonyManager.CALL_STATE_OFFHOOK) return true;
@@ -140,6 +147,17 @@ public final class WheelButtons {
         } catch (Throwable ignored) {
         }
         return false;
+    }
+
+    /**
+     * Presses a button the way the wheel itself does: the function code goes to the core service
+     * (main cmd 133), which routes it to whatever is playing or calling, CarPlay included. Only
+     * if the core service cannot be reached does it fall back to a plain Android key event.
+     */
+    private void press(int fytCode, int androidKey) {
+        Toolkit t = toolkit;
+        if (t != null && t.cmd(Toolkit.MODULE_MAIN, Fyt.MAIN_C_KEY, fytCode)) return;
+        key(androidKey);
     }
 
     /** One key press, sent as the system user. Falls back to the input command. */
