@@ -104,6 +104,42 @@ public class EqActivity extends Activity {
         body.addView(right, Ui.weight(2));
         root.addView(body);
 
+        // Lip-sync test
+        LinearLayout lip = Ui.card(this);
+        lip.addView(Ui.title(this, "Lip-sync test"));
+        final TextView lipLine = Ui.text(this, "", 15, Ui.MUTED, false);
+        lip.addView(lipLine);
+        LinearLayout lr = Ui.row(this);
+        lr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        final android.widget.Button lipButton = Ui.button(this, "", null);
+        lr.addView(lipButton);
+        lip.addView(lr);
+        root.addView(lip);
+        final Runnable showLip = () -> {
+            boolean on = Equalizer.processingOn();
+            lipLine.setText(on
+                    ? "Sound processing is on (normal). To test: switch it off, play a video in CarPlay "
+                        + "and watch a person talk. If lips and voice line up better, the processing is "
+                        + "the cause of the delay."
+                    : "Sound processing is OFF for the test. The equalizer does nothing while it is off "
+                        + "and music sounds flatter. Switch it back on when you have looked.");
+            lipButton.setText(on ? "Sound processing off (lip-sync test)" : "Sound processing back on");
+        };
+        showLip.run();
+        lipButton.setOnClickListener(v -> {
+            final Context app = getApplicationContext();
+            final boolean to = !Equalizer.processingOn();
+            lipButton.setEnabled(false);
+            new Thread(() -> {
+                final String problem = Equalizer.setProcessing(app, to);
+                main.post(() -> {
+                    lipButton.setEnabled(true);
+                    showLip.run();
+                    status.setText(problem != null ? problem : (to ? "Processing on." : "Processing off."));
+                });
+            }, "eq-processing").start();
+        });
+
         setContentView(scroll);
         show();
     }

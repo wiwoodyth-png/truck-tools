@@ -1,17 +1,13 @@
-# Truck Tools
+# Truck Tools (app)
 
-A small Android app for Woody's FYT head unit (2013 Tundra). Version 0.1.0, 15 Dec 2026.
+The Android app for Woody's FYT head unit (2013 Tundra), shown on screen as Bubbie Truck.
+What it does is listed in the top-level `README.md`; how to publish and what is known about the
+unit is in `CLAUDE.md`.
 
-- Auto brightness from the sun's height (GPS, NOAA solar position), sent as the same command
-  the stock brightness slider uses (main module, cmd 10, 0 to 100). Reapplied after every
-  headlight change.
-- Steering wheel diagnostics: the six raw button lines live, headlight state, the learned table,
-  and recording to CSV. It turns the MCU's detect mode on while open and off on leaving or on a
-  crash. Read-only: it never writes the learned table.
-
-Talks to `com.syu.ms` through its open toolkit service; see `claude/tundra-head-unit-findings.md`
-in the Ideas project for the contract. Signed with its own key (`keys/`), not the platform key:
-nothing in 0.1.0 needs system rights.
+It talks to the seller's core service `com.syu.ms` through its open toolkit service (codes in
+`src/com/woody/trucktools/Fyt.java`). The system build is signed with the public AOSP platform
+key and runs as the system user; plan B (`FLAVOR=b`) is signed with its own key and runs as a
+normal app. Test stand-ins for the seller's apps are in `test/fakems` and `test/fakecarlink`.
 
 ## Build
 
