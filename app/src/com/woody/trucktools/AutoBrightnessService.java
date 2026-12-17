@@ -86,6 +86,7 @@ public class AutoBrightnessService extends Service {
         } else {
             new Thread(() -> HomeSetup.keep(getApplicationContext()), "home-keep").start();
         }
+        CarPlayWatchdog.start(this);   // fixes CarPlay by itself; never restarts the unit (off switch in the app)
         EdgeStrip.start(this);   // swipe down from the top edge opens our controls (off switch in the app)
         BackGuard.start(this);   // Back on CarPlay goes Home (off switch in the app)
         CarPlayConnect.start(this);   // our own "connecting" screen over Car Link's waiting screen

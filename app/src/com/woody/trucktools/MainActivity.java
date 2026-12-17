@@ -275,6 +275,70 @@ public class MainActivity extends Activity {
             showEs.run();
         });
 
+        // CarPlay fixes itself
+        LinearLayout wd = Ui.card(this);
+        wd.addView(Ui.title(this, "CarPlay fixes itself"));
+        final TextView wdLine = Ui.text(this, "", 15, Ui.MUTED, false);
+        wd.addView(wdLine);
+        LinearLayout wdr = Ui.row(this);
+        wdr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        final android.widget.Button wdButton = Ui.button(this, "", null);
+        wdr.addView(wdButton);
+        wd.addView(wdr);
+        root.addView(wd);
+        final Runnable showWd = () -> {
+            boolean on = CarPlayWatchdog.wanted(MainActivity.this);
+            wdLine.setText(on ? "When the iPhone is plugged in and CarPlay has not started after 45 seconds, Bubbie Truck "
+                    + "restarts it by itself. It never restarts the whole unit without asking."
+                    : "Off. CarPlay is only restarted when you tap Restart CarPlay.");
+            wdButton.setText(on ? "Turn automatic fixing off" : "Turn automatic fixing on");
+        };
+        showWd.run();
+        wdButton.setOnClickListener(v -> {
+            CarPlayWatchdog.set(getApplicationContext(), !CarPlayWatchdog.wanted(this));
+            showWd.run();
+        });
+
+        // Clock
+        LinearLayout ck = Ui.card(this);
+        ck.addView(Ui.title(this, "Clock"));
+        final TextView ckLine = Ui.text(this, "", 15, Ui.MUTED, false);
+        ck.addView(ckLine);
+        LinearLayout ckr = Ui.row(this);
+        ckr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        final android.widget.Button ckButton = Ui.button(this, "", null);
+        ckr.addView(ckButton);
+        ck.addView(ckr);
+        root.addView(ck);
+        final String pacific = "America/Los_Angeles";
+        final Runnable showCk = () -> {
+            java.util.TimeZone tz = java.util.TimeZone.getDefault();
+            boolean isPacific = pacific.equals(tz.getID());
+            ckLine.setText("The unit is set to " + tz.getDisplayName() + " (" + tz.getID() + "). It shows "
+                    + android.text.format.DateFormat.format("h:mm a", new java.util.Date()) + ".");
+            ckButton.setText(isPacific ? "Put the seller's time zone back" : "Set the clock to Pacific time");
+        };
+        showCk.run();
+        ckButton.setOnClickListener(v -> {
+            android.content.SharedPreferences sp = getSharedPreferences("clock", MODE_PRIVATE);
+            String now = java.util.TimeZone.getDefault().getID();
+            String want;
+            if (pacific.equals(now)) want = sp.getString("original", "America/Chicago");
+            else { want = pacific; if (!sp.contains("original")) sp.edit().putString("original", now).apply(); }
+            try {
+                ((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).setTimeZone(want);
+            } catch (Throwable err) {
+                android.widget.Toast.makeText(this, "Failed: the unit refused the change (" + err.getMessage() + ")", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            ckButton.postDelayed(() -> {
+                showCk.run();
+                boolean ok = want.equals(java.util.TimeZone.getDefault().getID());
+                android.widget.Toast.makeText(this, ok ? "Done: the clock is on " + java.util.TimeZone.getDefault().getDisplayName() + "."
+                        : "Failed: the time zone did not change.", android.widget.Toast.LENGTH_LONG).show();
+            }, 1200);
+        });
+
         // Updates and remote
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));

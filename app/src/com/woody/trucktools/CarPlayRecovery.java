@@ -44,6 +44,8 @@ public final class CarPlayRecovery {
     private CarPlayRecovery() {
     }
 
+    static boolean isRunning() { return RUNNING.get(); }
+
     /** Starts the ladder on its own thread. A second call while one runs only reports "already". */
     public static void run(Context context, Callback cb) {
         final Context ctx = context.getApplicationContext();

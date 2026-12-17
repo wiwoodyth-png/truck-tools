@@ -29,7 +29,7 @@ final class EdgeStrip {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static Context app;
     private static View strip;
-    private static boolean started;
+    private static boolean started, refused;
 
     private EdgeStrip() {}
 
@@ -75,6 +75,7 @@ final class EdgeStrip {
     };
 
     private static void show() {
+        if (refused) return;
         final View v = new View(app);
         final float[] downY = new float[1];
         final boolean[] fired = new boolean[1];
@@ -104,6 +105,7 @@ final class EdgeStrip {
             Log.i(TAG, "top edge strip on");
         } catch (Throwable t) {
             // Plan B has no right to that layer: the control center still opens from the home screen.
+            refused = true;
             Log.w(TAG, "strip window refused: " + t);
         }
     }
