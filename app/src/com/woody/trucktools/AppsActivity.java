@@ -60,6 +60,7 @@ public class AppsActivity extends Activity {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try { startActivity(i); } catch (Exception ignored) { }
             });
+            Ui.press(cell, 14);
             row.addView(cell);
             n++;
         }

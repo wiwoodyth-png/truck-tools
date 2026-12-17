@@ -350,6 +350,17 @@ public class MainActivity extends Activity {
         bp.addView(bpr);
         root.addView(bp);
 
+        // Seller extras
+        LinearLayout sx = Ui.card(this);
+        sx.addView(Ui.title(this, "Seller extras"));
+        sx.addView(Ui.text(this, "Switch off the seller's app store and unused home screen skins, one at a time. "
+                + "Each one comes back with a tap.", 15, Ui.MUTED, false));
+        LinearLayout sxr = Ui.row(this);
+        sxr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        sxr.addView(Ui.button(this, "Seller extras", v -> startActivity(new Intent(this, SellerExtrasActivity.class))));
+        sx.addView(sxr);
+        root.addView(sx);
+
         // Updates and remote
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));
