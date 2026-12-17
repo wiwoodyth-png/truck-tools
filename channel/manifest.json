@@ -68,6 +68,14 @@
         "cmd": "getprop | grep -E \"carlink|fyt.carplay|ValueForEQ|amp_enable|usb.config\"; head -3 /proc/meminfo; cat /sys/block/zram0/disksize 2>/dev/null; date; dumpsys alarm | grep -B2 -A6 -i rescue | head -60; ps -A -o USER,NAME | grep -E \"syu.ms|carlink|Carplay\"",
         "seconds": 60
       }
+    },
+    {
+      "id": "2026-12-16-m1-home-key-wiring",
+      "op": "shell",
+      "args": {
+        "cmd": "echo '== props'; getprop | grep -i -E 'launcher|fyt.*home|persist.fyt'; echo '== resolve'; cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN; echo '== home activities'; cmd package query-activities --brief -c android.intent.category.HOME -a android.intent.action.MAIN; echo '== preferred'; dumpsys package preferred-xml 2>&1 | head -40; dumpsys package com.woody.trucktools | grep -A12 -i 'android.intent.category.HOME' | head -30; echo '== our home pref'; cat /data/data/com.woody.trucktools/shared_prefs/home.xml 2>&1; echo '== front'; dumpsys activity activities | grep -E 'mResumedActivity|mHomeStack|Hist #' | head -12; echo '== log'; logcat -d -v time 2>/dev/null | grep -i -E 'TruckTools.*home|launcher74|fyt.launcher|START u0.*HOME' | tail -n 60",
+        "seconds": 60
+      }
     }
   ],
   "moreCommands": [
