@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 17,
-    "versionName": "0.10.0",
-    "apk": "apk/trucktools-17.apk",
-    "sha256": "7c8b63a3c8d12bc3a4d42e9203afbefbc711cc2c56ba12ae990b140f0f8e212e",
-    "notes": "Everything since 0.6.2 in one update: Back keeps CarPlay, CarPlay fixes itself, editable home tiles, equalizer, top-edge swipe, connecting screen, our own Radio and Settings pages, Seller extras (switch off the seller store, with undo), clock to Pacific, lip-sync test switch, boot picture, engine reader ready for an OBD2 adapter. A What is new page opens after the update.",
-    "apkAlt": "apk/trucktools-17-b.apk",
-    "sha256Alt": "3eaa4421bb863e8763c900f21f79d5cf1afb6830c0e2f0b9eb9eacdfd9f415e5"
+    "versionCode": 19,
+    "versionName": "0.11.0",
+    "apk": "apk/trucktools-19.apk",
+    "sha256": "fd56996960f758bb4e6f8be79717979e87ce06899c9f38e4d6cc46c3739e7961",
+    "notes": "Everything since 0.6.2 in one update, plus full remote help: a Remote session button on this screen lets Claude read, pull and write files and run checks on the unit nearly live while you sit in the truck. A message on screen tells you when Claude is done.",
+    "apkAlt": "apk/trucktools-19-b.apk",
+    "sha256Alt": "4b429ec6e83671bf0bd63835ee10a1f4c0a570019916de74fb8d4611a133e745"
   },
   "commands": [],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
