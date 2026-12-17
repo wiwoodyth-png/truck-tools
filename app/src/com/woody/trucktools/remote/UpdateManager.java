@@ -56,14 +56,42 @@ public final class UpdateManager {
         this.ctx = ctx.getApplicationContext();
     }
 
+    /**
+     * Set while a Remote session runs: the manifest is then read through GitHub's API, which has
+     * no 5 minute cache, so a command sent from the workshop arrives within seconds. Any trouble
+     * on that route (rate limit, token refused, offline) falls back to the normal raw file. The
+     * signature check is the same either way, so this route cannot let anything else in.
+     */
+    public static volatile boolean fresh;
+    /** End of the running Remote session (0 = none). A "session" command can move or end it. */
+    public static volatile long sessionUntil;
+    /** The last line Claude sent to the screen with a "say" command. */
+    public static volatile String lastSay;
+
+    private Net.Response fetch(String base, String name) throws java.io.IOException {
+        if (fresh && Remote.RAW.equals(base)) {
+            String api = "https://api.github.com/repos/" + Remote.OWNER + "/" + Remote.REPO
+                    + "/contents/channel/" + name + "?ref=" + Remote.BRANCH;
+            try {
+                String token = new RemoteConfig(ctx).token();
+                Net.Response r = token == null ? null : Net.get(api, token, "application/vnd.github.raw");
+                if (r == null || r.code != 200) r = Net.get(api, null, "application/vnd.github.raw");
+                if (r.code == 200 && r.body != null && r.body.length > 0) return r;
+            } catch (Exception e) {
+                Log.i(TAG, "fresh route failed, using the normal one: " + e);
+            }
+        }
+        return Net.get(base + name, null, null);
+    }
+
     /** Fetches and verifies the manifest. Never installs. */
     public Result check(Progress p) {
         String base = Remote.channelBase(ctx);
         try {
             p.say("Checking for updates…");
-            Net.Response mf = Net.get(base + "manifest.json", null, null);
+            Net.Response mf = fetch(base, "manifest.json");
             if (mf.code != 200) return Result.fail("Update channel answered " + mf.code + ".");
-            Net.Response sig = Net.get(base + "manifest.json.sig", null, null);
+            Net.Response sig = fetch(base, "manifest.json.sig");
             if (sig.code != 200) return Result.fail("Update channel has no signature (" + sig.code + ").");
             if (!Crypto.verified(mf.body, sig.text())) {
                 return Result.fail("Update channel signature is wrong. Ignored it.");

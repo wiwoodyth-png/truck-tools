@@ -96,6 +96,38 @@ public final class CommandRunner {
                 } catch (Exception e) {
                     return "FAILED: " + e;
                 }
+            case "pull":
+                try {
+                    return new FilePull(ctx).pull(c.id, a);
+                } catch (Throwable e) {
+                    return "FAILED: " + e;
+                }
+            case "push":
+                try {
+                    return FilePull.push(ctx, a, Remote.channelBase(ctx));
+                } catch (Throwable e) {
+                    return "FAILED: " + e;
+                }
+            case "session": {
+                // Lengthens a running Remote session, or ends it (minutes 0). Never starts one:
+                // only the button on the unit does that.
+                int min = Math.min(Math.max(a.optInt("minutes", 0), 0), 240);
+                if (UpdateManager.sessionUntil == 0) return "no session is running";
+                UpdateManager.sessionUntil = min == 0 ? 1 : System.currentTimeMillis() + min * 60_000L;
+                return min == 0 ? "session ended" : "session runs " + min + " more minutes";
+            }
+            case "say": {
+                final String text = a.optString("text", "");
+                if (text.isEmpty()) return "no text";
+                UpdateManager.lastSay = text;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    try {
+                        for (int i = 0; i < 2; i++) android.widget.Toast.makeText(ctx, "Claude: " + text, android.widget.Toast.LENGTH_LONG).show();
+                    } catch (Throwable ignored) {
+                    }
+                });
+                return "shown: " + text;
+            }
             case "noop":
                 return "ok";
             default:

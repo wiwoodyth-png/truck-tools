@@ -27,6 +27,8 @@ final class WhatsNew {
             + "\u2022 Settings now opens our own page: Wi-Fi, Bluetooth, sound, time zone, steering, CarPlay helpers, About. All seller settings is the last row.\n"
             + "\u2022 Seller extras (on the Bubbie Truck screen): switch off the seller's app store and unused skins, one at a time, with a Turn back on button.\n"
             + "\u2022 An engine reader is ready for a Bluetooth OBD2 adapter. It does nothing until one is paired.\n\n"
+            + "Remote help\n"
+            + "\u2022 Updates and remote has a Remote session button: the unit checks in every 20 seconds so Claude can read files, run checks and make changes while you sit in the truck. A message on screen tells you when Claude is done.\n\n"
             + "Sound\n"
             + "\u2022 Equalizer (bottom row): presets, Bass, Mid, Treble, and Reset to the truck's own sound.\n"
             + "\u2022 A lip-sync test switch at the bottom of the Equalizer screen.\n\n"

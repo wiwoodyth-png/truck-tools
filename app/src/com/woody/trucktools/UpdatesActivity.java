@@ -23,7 +23,7 @@ public class UpdatesActivity extends Activity {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextView versionLine, statusLine, remoteLine, log;
-    private Button checkButton, installButton;
+    private Button checkButton, installButton, sessionButton;
     private TextView pendingLine, stateLine;
     private long workStart;
     private String workWhat;
@@ -129,6 +129,45 @@ public class UpdatesActivity extends Activity {
         }, "check-now").start();
     }
 
+
+    /** For an hour (Claude can lengthen or end it): check every 20 seconds, so Claude can work on the unit nearly live. */
+    private void remoteSession() {
+        if (System.currentTimeMillis() < UpdateManager.sessionUntil) {
+            UpdateManager.sessionUntil = 0;
+            sessionButton.setText("Remote session");
+            return;
+        }
+        UpdateManager.sessionUntil = System.currentTimeMillis() + 60 * 60_000L;
+        sessionButton.setText("Stop remote session");
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            UpdateManager.fresh = true;
+            try {
+                int n = 0;
+                while (System.currentTimeMillis() < UpdateManager.sessionUntil) {
+                    final int round = ++n;
+                    final long left = (UpdateManager.sessionUntil - System.currentTimeMillis()) / 60_000L;
+                    main.post(() -> state("Remote session: check " + round + ", " + (left + 1) + " min left. "
+                            + "Claude can work on the unit now. Keep the hotspot on."
+                            + (UpdateManager.lastSay != null ? "\nClaude: " + UpdateManager.lastSay : ""), Ui.WARN));
+                    try {
+                        RemoteJob.cycle(app, line -> { });
+                    } catch (Throwable ignored) {
+                    }
+                    try { Thread.sleep(20_000); } catch (InterruptedException e) { break; }
+                }
+            } finally {
+                UpdateManager.fresh = false;
+                UpdateManager.sessionUntil = 0;
+                main.post(() -> {
+                    state("Remote session ended." + (UpdateManager.lastSay != null ? "\nClaude: " + UpdateManager.lastSay : ""), Ui.GOOD);
+                    sessionButton.setText("Remote session");
+                    try { refresh(); } catch (Throwable ignored) { }
+                });
+            }
+        }, "remote-session").start();
+    }
+
     private void installNow() {
         if (workWhat != null) return;
         installButton.setEnabled(false);
@@ -187,6 +226,10 @@ public class UpdatesActivity extends Activity {
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         nl.leftMargin = Ui.dp(this, 12);
         row.addView(news, nl);
+        sessionButton = Ui.button(this, System.currentTimeMillis() < UpdateManager.sessionUntil ? "Stop remote session" : "Remote session", v -> remoteSession());
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.leftMargin = Ui.dp(this, 12);
+        row.addView(sessionButton, sl);
         card.addView(row);
         root.addView(card);
 
