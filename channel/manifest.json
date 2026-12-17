@@ -112,6 +112,18 @@
     {
       "id": "2026-12-16-n2-report-after-failure",
       "op": "report"
+    },
+    {
+      "id": "2026-12-16-n3-after-crash-capture",
+      "op": "shell",
+      "args": {
+        "cmd": "date; uptime; echo '== props'; getprop | grep -i -E 'carlink|sys.usb.config|sys.usb.state|cpstate|boot.reason|bootreason'; echo '== usb'; for d in /sys/bus/usb/devices/*; do [ -f $d/idVendor ] && echo \"$(basename $d) $(cat $d/idVendor):$(cat $d/idProduct) $(cat $d/product 2>/dev/null)\"; done; echo '== front'; dumpsys activity activities | grep mResumedActivity; echo '== procs'; ps -A | grep -i -E 'carplay|carlink|woody'; echo '== crashes'; logcat -d -b crash -v time 2>/dev/null | tail -n 80; ls -la /data/tombstones /data/anr 2>&1 | tail -n 12; echo '== carplay log'; logcat -d -v time 2>/dev/null | grep -v 'USB OTG device' | grep -i -E 'HDL|carplay|carlink|iap|musb|FATAL|AndroidRuntime|lowmemory|am_kill|died' | tail -n 300",
+        "seconds": 90
+      }
+    },
+    {
+      "id": "2026-12-16-n4-report",
+      "op": "report"
     }
   ],
   "moreCommands": [
