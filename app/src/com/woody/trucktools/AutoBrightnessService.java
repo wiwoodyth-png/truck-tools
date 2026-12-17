@@ -88,6 +88,7 @@ public class AutoBrightnessService extends Service {
         }
         EdgeStrip.start(this);   // swipe down from the top edge opens our controls (off switch in the app)
         BackGuard.start(this);   // Back on CarPlay goes Home (off switch in the app)
+        CarPlayConnect.start(this);   // our own "connecting" screen over Car Link's waiting screen
         toolkit = new Toolkit(this);
         toolkit.setConnectionListener(new Toolkit.ConnectionListener() {
             @Override

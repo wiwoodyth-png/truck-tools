@@ -30,6 +30,12 @@ final class ThickSlider extends View {
 
     int value() { return value; }
 
+    /** Moves the slider without telling the listener. */
+    void set(int v) {
+        value = Math.min(max, Math.max(0, v));
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas c) {
         float r = getHeight() / 2.6f;
