@@ -76,6 +76,22 @@
         "cmd": "echo '== props'; getprop | grep -i -E 'launcher|fyt.*home|persist.fyt'; echo '== resolve'; cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN; echo '== home activities'; cmd package query-activities --brief -c android.intent.category.HOME -a android.intent.action.MAIN; echo '== preferred'; dumpsys package preferred-xml 2>&1 | head -40; dumpsys package com.woody.trucktools | grep -A12 -i 'android.intent.category.HOME' | head -30; echo '== our home pref'; cat /data/data/com.woody.trucktools/shared_prefs/home.xml 2>&1; echo '== front'; dumpsys activity activities | grep -E 'mResumedActivity|mHomeStack|Hist #' | head -12; echo '== log'; logcat -d -v time 2>/dev/null | grep -i -E 'TruckTools.*home|launcher74|fyt.launcher|START u0.*HOME' | tail -n 60",
         "seconds": 60
       }
+    },
+    {
+      "id": "2026-12-16-m2-save-seller-apps",
+      "op": "shell",
+      "args": {
+        "seconds": 120,
+        "cmd": "B=/sdcard/TruckTools-backup/apps-20261216; mkdir -p $B; for p in com.syu.carlink com.syu.ms com.syu.market com.android.launcher74 com.syu.rearcamera com.syu.settings com.syu.eq; do f=$(pm path $p | head -1 | cut -d: -f2); echo \"$p $(dumpsys package $p | grep -m1 versionName) $f\"; [ -n \"$f\" ] && cp $f $B/$p.apk; done; pm list packages | grep -i -E 'camera|carlink'; ls -la $B; sha256sum $B/*.apk 2>&1; df -h /data | tail -1"
+      }
+    },
+    {
+      "id": "2026-12-16-m3-home-stack",
+      "op": "shell",
+      "args": {
+        "seconds": 60,
+        "cmd": "getprop persist.lsec.launcher; getprop ro.fyt.launcher; getprop persist.syu.launcher.haspip; echo '== stack0'; dumpsys activity activities | grep -A14 'Stack #0'; echo '== preferred'; dumpsys package preferred-xml | grep -B3 -A25 HOME | head -70; echo '== events'; logcat -d -b events | grep -E 'am_new_intent|am_create_activity|am_task_to_front|am_focused_stack' | tail -n 25"
+      }
     }
   ],
   "moreCommands": [
@@ -154,6 +170,23 @@
       "args": {
         "cmd": "B=/sdcard/TruckTools-backup/steer-20261216; mkdir -p $B; for d in /data/data/com.syu.ms /data/data/com.syu.steer; do echo \"== $d\"; ls -laR $d/shared_prefs $d/files $d/databases 2>&1 | head -80; cp -r $d/shared_prefs $B/$(basename $d)-prefs 2>&1; done; echo '== prefs mentioning steer or key'; grep -il -E 'steer|swc|key' /data/data/com.syu.ms/shared_prefs/*.xml /data/data/com.syu.steer/shared_prefs/*.xml 2>&1 | while read f; do echo \"-- $f\"; cat \"$f\"; done; echo '== settings'; settings list system | grep -i -E 'steer|swc|key'; settings list global | grep -i -E 'steer|swc|key'; echo '== saved to'; ls -laR $B",
         "seconds": 60
+      }
+    },
+    {
+      "id": "apps-1-aurora",
+      "op": "install_app",
+      "args": {
+        "url": "apps/AuroraStore-4.8.5.apk",
+        "sha256": "8de3fee45516ceff15564606adc63e1032c9460c49521aa0c2fee9065d0424a1",
+        "package": "com.aurora.store",
+        "allowInstalls": true
+      }
+    },
+    {
+      "id": "apps-2-check",
+      "op": "shell",
+      "args": {
+        "cmd": "pm list packages -i com.aurora; appops get com.aurora.store REQUEST_INSTALL_PACKAGES; ls /vendor/lib/mediadrm /system/lib/mediadrm 2>&1; dumpsys media.drm 2>&1 | head -20; df -h /data"
       }
     }
   ],
