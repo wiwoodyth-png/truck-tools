@@ -82,6 +82,12 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
+            android:name=".RadioActivity"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.woody.trucktools.radio"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
             android:name=".EqActivity"
             android:screenOrientation="sensorLandscape" />
 

@@ -63,7 +63,32 @@ public class FakeToolkitService extends Service {
         return l;
     }
 
+    // ---- fake tuner (module 1), enough for the radio screen ----
+    int rFreq = 8750, rBand = 27, rArea = 3, rFmKeep = 8750, rAmKeep = 522;
+    int rStep() { return rFreq >= 6400 ? (rArea == 0 ? 20 : 5) : (rArea == 0 ? 10 : 9); }
+    void rSet(int f) {
+        boolean fm = rBand < 30;
+        int lo = fm ? (rArea == 0 ? 8750 : 8750) : (rArea == 0 ? 530 : 522), hi = fm ? (rArea == 0 ? 10790 : 10800) : (rArea == 0 ? 1710 : 1620);
+        if (f > hi) f = lo; if (f < lo) f = hi;
+        rFreq = f; if (fm) rFmKeep = f; else rAmKeep = f;
+        broadcast(1, 1, rFreq);
+    }
+    void radioCmd(int c, int[] ints) {
+        int a = ints != null && ints.length > 0 ? ints[0] : 0;
+        if (c == 13 && ints != null && ints.length > 1) rSet(ints[1]);
+        if (c == 3) rSet(rFreq + rStep());
+        if (c == 4) rSet(rFreq - rStep());
+        if (c == 5 || c == 6) {
+            final int dir = c == 5 ? 1 : -1;
+            broadcast(1, 22, 1);
+            h.postDelayed(new Runnable() { public void run() { rSet(rFreq + dir * rStep() * 12); broadcast(1, 22, 0); broadcast(1, 21, 1); } }, 1200);
+        }
+        if (c == 11) { rBand = a; rSet(a < 30 ? rFmKeep : rAmKeep); broadcast(1, 0, rBand); }
+        if (c == 12) { rArea = a; broadcast(1, 2, rArea); rSet(rBand < 30 ? (a == 0 ? 8810 : 8750) : (a == 0 ? 530 : 522)); }
+    }
+
     void onCmd(int m, int c, int[] ints) {
+        if (m == 1) radioCmd(c, ints);
         if (m == 0 && c == 10 && ints != null && ints.length > 0) { level = ints[0]; broadcast(0, 31, level); }
         if (m == 10 && c == 2 && ints != null && ints.length > 0) { detect = ints[0] == 1; if (detect) h.post(stream); }
     }
@@ -74,6 +99,11 @@ public class FakeToolkitService extends Service {
         if (m == 0 && c == 50) send(cb, 50, 1);
         if (m == 0 && c == 182) send(cb, 182, 0, 3);
         if (m == 2 && c == 9) send(cb, 9, 2);
+        if (m == 1 && c == 0) send(cb, 0, rBand);
+        if (m == 1 && c == 1) send(cb, 1, rFreq);
+        if (m == 1 && c == 2) send(cb, 2, rArea);
+        if (m == 1 && c == 21) send(cb, 21, 0);
+        if (m == 1 && c == 22) send(cb, 22, 0);
         if (m == 10 && c == 1) { send(cb, 1, 3, 0); send(cb, 1, 4, 0); send(cb, 1, 5, 0); send(cb, 1, 6, 0); send(cb, 1, 0, 50); }
     }
 

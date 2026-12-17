@@ -138,3 +138,14 @@ app records them in every report so the first drives confirm or correct them):
   up, 4 vol down, 5 previous, 6 next, 8 answer, 9 hang up, 10 play/pause. Seller's screen:
   `com.syu.steer/.Launch`. `cmd(3)` and `cmd(5,[3])` wipe.
 - `logcat -t N -s tags` cuts to the last N lines before filtering: pipe through grep instead.
+- Radio (read from the seller's code, not yet run on the truck): radio is module 1. Main cmd 0
+  `[1]` makes radio the sound source, `[0]` lets go. Radio cmd 13 `[3, freq]` tunes (FM in 10 kHz
+  units, 8750 = 87.5 MHz), 3/4 step, 5/6 seek, 11 `[band]` (27 FM1, 30 AM1), 12 `[area]`
+  (0 USA, 2 Europe, 3 Eastern Europe; the truck reported 3). Updates: 0 band, 1 frequency,
+  2 area, 21 stereo, 22 seek state, 26 station name. Seller's screen: `com.syu.radio/.Launch`.
+- Seller apps that may be switched off with `pm disable-user --user 0 <pkg>` (undo: `pm enable`):
+  `com.syu.market` (store, cleartext updater, reports app starts), unused launcher skins
+  `com.android.launcher4/5/8/14/22`, and, after checking the names on the unit, the gallery, tv,
+  guide, one-key-navi and Tima apps. One at a time, reboot between. NEVER: `com.android.launcher74`,
+  `com.syu.ms`, `.us`, `.ss`, `.eq`, `.carlink`, `.ps`, `.canbus`, `.bt`, `.radio`, `.frontvideo`,
+  `.steer`, `.settings`, `com.fyt.screenbutton`, SystemUI.
