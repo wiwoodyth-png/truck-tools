@@ -31,8 +31,6 @@ public final class CarPlayRecovery {
     private static final String TAG = "TruckTools.CarPlay";
     static final String CARLINK = "com.syu.carlink";
     private static final String DAEMON = "CarplayServer";
-    /** The daemon prints this every 2 seconds for as long as a phone session is up. */
-    private static final String ALIVE_MARK = "lscarplay_wait_disconnect";
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
 
     public interface Callback {
@@ -75,31 +73,13 @@ public final class CarPlayRecovery {
      * waits. Takes up to about 5 seconds. Never call on the UI thread.
      */
     public static boolean isCarPlayUp() {
-        Process p = null;
-        try {
-            p = new ProcessBuilder("logcat", "-v", "time", "-T", "1", "-s", "CarplayService:I")
-                    .redirectErrorStream(true).start();
-            InputStream in = p.getInputStream();
-            long end = System.currentTimeMillis() + 5000;
-            StringBuilder seen = new StringBuilder();
-            byte[] buf = new byte[4096];
-            while (System.currentTimeMillis() < end) {
-                if (in.available() > 0) {
-                    int n = in.read(buf);
-                    if (n < 0) break;
-                    seen.append(new String(buf, 0, n, "UTF-8"));
-                    if (seen.indexOf(ALIVE_MARK) >= 0) return true;
-                    if (seen.length() > 200_000) seen.setLength(0);
-                } else {
-                    Thread.sleep(150);
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "isCarPlayUp failed", t);
-        } finally {
-            if (p != null) p.destroy();
-        }
-        return false;
+        // The core service reports the link state itself (main update 182; 5 = connected).
+        Boolean known = UnitState.carPlayUp();
+        if (known != null) return known;
+        // Not heard yet: Car Link sets this property to 1 while CarPlay is connected.
+        // (The daemon's "lscarplay_wait_disconnect" log line is NOT a sign of a session: it only
+        // says a phone is on the USB port, which is also true while CarPlay is stuck.)
+        return "1".equals(prop("sys.carlink.type"));
     }
 
     // ---- the ladder ------------------------------------------------------------------------
@@ -113,29 +93,50 @@ public final class CarPlayRecovery {
         log.append(sh(8, "logcat", "-d", "-v", "time", "-t", "400", "-s",
                 "CarplayService:I", "HDL:E", "Usb:E")).append('\n');
 
+        line(log, "unit: " + UnitState.line());
+        line(log, "== link changes so far");
+        log.append(UnitState.linkHistory());
         String worked = null;
-        if (isCarPlayUp()) {
-            worked = "nothing needed (already up)";
-            say(cb, "CarPlay is already connected");
+        // Step 1 is Car Link's own clean disconnect (the stock Settings app uses the same call),
+        // then opening Car Link so it links again. It runs even if the link claims to be up:
+        // Woody tapped Restart, and a frozen picture can sit behind a "connected" state.
+        say(cb, "Step 1 of 4: reconnecting CarPlay");
+        final boolean wasUp = isCarPlayUp();
+        final long mark = UnitState.linkChangedAt;
+        try {
+            ctx.startService(new Intent("com.syu.carlink.disconnect").setPackage(CARLINK));
+            line(log, "clean disconnect: sent");
+        } catch (Throwable t) {
+            line(log, "clean disconnect: " + t);
         }
+        pause(1500);
+        try {
+            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(CARLINK);
+            if (i != null) ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            line(log, "launch: " + t);
+        }
+        // "Up" only counts if the link really went down and came back, or was down before.
+        if (back(15, wasUp, mark)) worked = "1 clean reconnect";
+        line(log, "after step 1: " + state() + " up=" + (worked != null));
         if (worked == null) {
-            say(cb, "Step 1 of 3: restarting Car Link");
+            say(cb, "Step 2 of 4: restarting Car Link");
             restartApp(ctx, log);
-            if (waitUp(20)) worked = "1 restart Car Link";
-            line(log, "after step 1: " + state() + " up=" + (worked != null));
+            if (back(20, wasUp, mark)) worked = "2 restart Car Link";
+            line(log, "after step 2: " + state() + " up=" + (worked != null));
         }
         if (worked == null) {
-            say(cb, "Step 2 of 3: restarting the CarPlay service");
+            say(cb, "Step 3 of 4: restarting the CarPlay service");
             line(log, "ctl.restart: " + sh(5, "setprop", "ctl.restart", DAEMON));
             pause(3000);
             restartApp(ctx, log);
-            if (waitUp(20)) worked = "2 restart daemon";
-            line(log, "after step 2: " + state() + " up=" + (worked != null));
+            if (back(20, wasUp, mark)) worked = "3 restart daemon";
+            line(log, "after step 3: " + state() + " up=" + (worked != null));
         }
         if (worked == null) {
             String usb = prop("sys.usb.config");
             if (usb.contains("carplay")) {
-                say(cb, "Step 3 of 3: resetting USB");
+                say(cb, "Step 4 of 4: resetting USB");
                 line(log, "usb none: " + sh(5, "setprop", "sys.usb.config", "none"));
                 pause(2000);
                 line(log, "usb back: " + sh(5, "setprop", "sys.usb.config", usb));
@@ -143,11 +144,11 @@ public final class CarPlayRecovery {
                 // Whatever happened above, never leave the port switched off.
                 if (!prop("sys.usb.config").equals(usb)) sh(5, "setprop", "sys.usb.config", usb);
                 restartApp(ctx, log);
-                if (waitUp(25)) worked = "3 usb reset";
+                if (back(25, wasUp, mark)) worked = "4 usb reset";
             } else {
-                line(log, "step 3 skipped: sys.usb.config is '" + usb + "', not carplay");
+                line(log, "step 4 skipped: sys.usb.config is '" + usb + "', not carplay");
             }
-            line(log, "after step 3: " + state() + " up=" + (worked != null));
+            line(log, "after step 4: " + state() + " up=" + (worked != null));
         }
 
         boolean up = worked != null;
@@ -182,11 +183,18 @@ public final class CarPlayRecovery {
         }
     }
 
-    /** Polls isCarPlayUp() for about the given number of seconds. */
-    private static boolean waitUp(int seconds) {
+    /**
+     * True when CarPlay is up after a step and that means something: it was down before, or the
+     * link state moved since the ladder began. A link that says "connected" the whole time proves
+     * nothing (a frozen picture can sit behind it), so the ladder keeps climbing. When the core
+     * service has never reported the link, there is no change to watch and plain "up" counts.
+     */
+    private static boolean back(int seconds, boolean wasUp, long mark) {
         long end = System.currentTimeMillis() + seconds * 1000L;
         while (System.currentTimeMillis() < end) {
-            if (isCarPlayUp()) return true;
+            if (isCarPlayUp() && (!wasUp || UnitState.carPlayUp() == null
+                    || UnitState.linkChangedAt != mark)) return true;
+            pause(500);
         }
         return false;
     }

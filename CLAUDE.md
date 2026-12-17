@@ -107,3 +107,20 @@ installing a second home app clears Android's choice, so Truck Tools sets it rig
 service `com.syu.ms` exposes `com.syu.ms.toolkit` with no permission. Codes the app uses are in
 `app/src/com/woody/trucktools/Fyt.java`. Full audit: `claude/tundra-head-unit-findings.md` in
 Woody's Ideas project.
+
+Facts read from the seller's code on 16 Dec 2026 (decompiled, not yet seen on the truck; the
+app records them in every report so the first drives confirm or correct them):
+- CarPlay link: `com.syu.ms` main update 182 = `[mode, state]`, state 5 connected, 3 idle, 4
+  linking, 6/7 handshake. `sys.carlink.type` is 1 while connected. `sys.fyt.carplay` and the log
+  line `lscarplay_wait_disconnect` do NOT mean a session is up.
+- Clean CarPlay disconnect: start service action `com.syu.carlink.disconnect` in `com.syu.carlink`.
+- Phone: Bluetooth module 2 update 9 (2 idle, 3 dialing, 4 ringing, 5 talking). Main cmd 133
+  `[code]` presses a key the vendor way (5 call, 6 end, 87 next, 88 previous).
+- Ignition: main update 50 (ACC on/off), 43 (sleep/wake). At sleep ms force-stops other apps
+  except ones with a HOME activity; the framework falls back to `ro.fyt.launcher` when no default
+  home is saved, so the app re-sets its home at ignition on.
+- Steering table lives in the MCU; reading it needs detect mode on (`cmd(2,[1])`); `cmd(3)` WIPES
+  it. Equalizer on this unit is the software effect fed by `persist.fyt.ValueForEQ` (15 values)
+  and re-applied by action `com.syu.flashEQ`; the chip sound commands do nothing here.
+- Never send main cmd 38 (factory reset). The seller's update zip wipes data (`twipe_data`).
+

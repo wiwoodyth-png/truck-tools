@@ -62,6 +62,21 @@ public final class HomeSetup {
         return isOn(c);
     }
 
+    /**
+     * Puts our home screen back as the default when Woody wants it and Android has dropped the
+     * choice. Android forgets the default home whenever an app with a home screen is installed or
+     * removed, and this unit then falls back to the stock launcher without asking (the framework
+     * reads ro.fyt.launcher). Does nothing after Woody switched ours off or a crash loop did.
+     */
+    static void keep(Context c) {
+        try {
+            if (!prefs(c).getBoolean("wanted", false) || isOn(c)) return;
+            Log.i(TAG, "home default was lost; setting it again: " + setHome(OURS).trim());
+        } catch (Throwable t) {
+            Log.w(TAG, "home keep failed", t);
+        }
+    }
+
     static boolean turnOff(Context c) {
         String target = original(c);
         String out = setHome(target);

@@ -71,6 +71,9 @@ public class FakeToolkitService extends Service {
     void sendCurrent(int m, int c, IBinder cb) {
         if (m == 0 && c == 4) send(cb, 4, lamp);
         if (m == 0 && c == 31) send(cb, 31, level);
+        if (m == 0 && c == 50) send(cb, 50, 1);
+        if (m == 0 && c == 182) send(cb, 182, 0, 3);
+        if (m == 2 && c == 9) send(cb, 9, 2);
         if (m == 10 && c == 1) { send(cb, 1, 3, 0); send(cb, 1, 4, 0); send(cb, 1, 5, 0); send(cb, 1, 6, 0); send(cb, 1, 0, 50); }
     }
 
@@ -114,8 +117,18 @@ public class FakeToolkitService extends Service {
         }
     };
 
+    /** Test hook: am broadcast -a com.syu.ms.FAKE_UPDATE --ei module 0 --ei code 182 --eia ints 0,5 */
+    final android.content.BroadcastReceiver fakeUpdate = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            int[] ints = i.getIntArrayExtra("ints");
+            Log.i(T, "fake update " + i.getIntExtra("module", 0) + "/" + i.getIntExtra("code", 0) + " " + Arrays.toString(ints));
+            broadcast(i.getIntExtra("module", 0), i.getIntExtra("code", 0), ints);
+        }
+    };
+
     @Override public void onCreate() {
         super.onCreate();
+        registerReceiver(fakeUpdate, new android.content.IntentFilter("com.syu.ms.FAKE_UPDATE"));
         h.postDelayed(lampToggle, 8000);
         registerReceiver(fakeKey, new android.content.IntentFilter("com.syu.ms.FAKE_KEY"));
     }
