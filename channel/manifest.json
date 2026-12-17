@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 13,
-    "versionName": "0.8.0",
-    "apk": "apk/trucktools-13.apk",
-    "sha256": "4da84bf0d7aa5c911741588a17e6e790d5493eafdf5400ec909806cea1820753",
-    "notes": "Everything in 0.7.0 (Back keeps CarPlay, Home key fix, editable home tiles, equalizer, top-edge swipe for controls, CarPlay connecting screen, Working/Done/Failed on buttons) plus: CarPlay fixes itself when the iPhone is plugged in and it does not start, a Set the clock to Pacific time button, a lip-sync test switch on the equalizer screen, and a boot picture with Cooper that you switch on yourself.",
-    "apkAlt": "apk/trucktools-13-b.apk",
-    "sha256Alt": "df9ca87e0dae84b8dd40a0bbb66c341ff3f15cada9a9f4fcbb62299485437aac"
+    "versionCode": 15,
+    "versionName": "0.9.0",
+    "apk": "apk/trucktools-15.apk",
+    "sha256": "9d1d4ed8071147f8b2861c16985bda3e9c8ad82a3e59856c5e4e97983c828dd2",
+    "notes": "Everything in 0.7.0 and 0.8.0 (Back keeps CarPlay, CarPlay fixes itself, editable home tiles, equalizer, top-edge swipe, connecting screen, clock to Pacific button, lip-sync test switch, boot picture) plus: our own Radio screen with saved stations and US stations, and a What is new page after each update.",
+    "apkAlt": "apk/trucktools-15-b.apk",
+    "sha256Alt": "f6258e1b030fbb67027e37e7798f5c6ed5e2482500ca0ddc84aa02100b6e22ce"
   },
   "commands": [],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
