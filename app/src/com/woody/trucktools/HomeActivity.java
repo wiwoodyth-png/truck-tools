@@ -63,6 +63,7 @@ public class HomeActivity extends Activity {
         // again so the Home key keeps coming here.
         final android.content.Context app = getApplicationContext();
         new Thread(() -> HomeSetup.claim(app, false), "home-claim").start();
+        WhatsNew.maybeShow(this);
         if (right != null) fillTiles();   // an app may have been installed or removed meanwhile
         tick();
         registerReceiver(ticker, new IntentFilter(Intent.ACTION_TIME_TICK));

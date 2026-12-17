@@ -200,12 +200,12 @@ public final class UpdateManager {
 
     /**
      * While an update waits for Woody's OK, Rescue must not install it behind his back (it acts
-     * after 3 hours behind). A week's hold keeps it out; its Fix button still works at once.
+     * after 3 hours behind). A 30 day hold keeps it out; its Fix button still works at once.
      * Only the system build may write this setting; plan B simply skips it.
      */
     void holdRescue(boolean hold) {
         try {
-            android.provider.Settings.Global.putString(ctx.getContentResolver(), RESCUE_HOLD, hold ? "10080" : "180");
+            android.provider.Settings.Global.putString(ctx.getContentResolver(), RESCUE_HOLD, hold ? "43200" : "180");
         } catch (Exception e) {
             Log.i(TAG, "rescue hold not set: " + e);
         }

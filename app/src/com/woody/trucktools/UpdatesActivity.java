@@ -183,6 +183,10 @@ public class UpdatesActivity extends Activity {
         installButton = Ui.button(this, "Install now", v -> installNow());
         installButton.setVisibility(android.view.View.GONE);
         row.addView(installButton);
+        Button news = Ui.button(this, "What is new", v -> WhatsNew.show(this));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.leftMargin = Ui.dp(this, 12);
+        row.addView(news, nl);
         card.addView(row);
         root.addView(card);
 

@@ -1,0 +1,61 @@
+package com.woody.trucktools;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * One plain page after an update: what changed and where to find it. Shown once per version on
+ * the home screen (or the Bubbie Truck screen), and again any time from Updates and remote.
+ */
+final class WhatsNew {
+    private WhatsNew() {}
+
+    private static final String TEXT =
+            "CarPlay\n"
+            + "\u2022 Back on the CarPlay screen now goes Home, so CarPlay stays connected.\n"
+            + "\u2022 If the iPhone is plugged in and CarPlay has not started after 45 seconds, it is restarted for you. The unit itself is never restarted without asking.\n"
+            + "\u2022 A plain connecting screen with Retry and Skip, and a warning when a USB stick is on the port.\n\n"
+            + "Home screen\n"
+            + "\u2022 Hold a tile to move or remove it. Tap Edit tiles to add apps and quick buttons, up to 9.\n"
+            + "\u2022 Swipe down from the very top edge of any screen for the Bubbie Truck controls.\n\n"
+            + "Sound\n"
+            + "\u2022 Equalizer (bottom row): presets, Bass, Mid, Treble, and Reset to the truck's own sound.\n"
+            + "\u2022 A lip-sync test switch at the bottom of the Equalizer screen.\n\n"
+            + "On the Bubbie Truck screen\n"
+            + "\u2022 Set the clock to Pacific time.\n"
+            + "\u2022 Boot picture with Cooper. The original is saved first.\n"
+            + "\u2022 An off switch for each new piece: Back on CarPlay, top swipe, automatic CarPlay fixing.\n\n"
+            + "Every button now shows that it was pressed, and long jobs say Working, Done or Failed.";
+
+    /** Shows the page if this version has not shown it yet. Never throws. */
+    static void maybeShow(Activity a) {
+        try {
+            SharedPreferences p = a.getSharedPreferences("whatsnew", Activity.MODE_PRIVATE);
+            int code = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode;
+            if (p.getInt("seen", 0) >= code) return;
+            p.edit().putInt("seen", code).apply();
+            show(a);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void show(Activity a) {
+        try {
+            TextView t = Ui.text(a, TEXT, 18, Ui.TEXT, false);
+            int pad = Ui.dp(a, 24);
+            t.setPadding(pad, Ui.dp(a, 8), pad, 0);
+            t.setLineSpacing(Ui.dp(a, 3), 1f);
+            ScrollView s = new ScrollView(a);
+            s.addView(t);
+            new AlertDialog.Builder(a)
+                    .setTitle("What is new in Bubbie Truck " + BuildInfo.version(a))
+                    .setView(s)
+                    .setPositiveButton("OK", null)
+                    .show();
+        } catch (Throwable ignored) {
+        }
+    }
+}
