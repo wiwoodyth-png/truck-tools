@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 11,
-    "versionName": "0.7.0",
-    "apk": "apk/trucktools-11.apk",
-    "sha256": "338e3e8f00fd325ef0706b09d4cc1a50699bb127d6eb6bf6f07c9b7e33fb21e7",
-    "notes": "Back on CarPlay goes Home so CarPlay stays connected. Home key fix. Home screen tiles you can add, remove and move, with quick buttons. Simple equalizer. Swipe down from the top edge for the Bubbie Truck controls. Our own CarPlay connecting screen. Every button shows Working, Done or Failed. A USB stick on the port gets a plain warning.",
-    "apkAlt": "apk/trucktools-11-b.apk",
-    "sha256Alt": "cfd9835be10cbc7ef60d9034ac145bfb1ae6ae37626585c97736650839f7c0f7"
+    "versionCode": 13,
+    "versionName": "0.8.0",
+    "apk": "apk/trucktools-13.apk",
+    "sha256": "4da84bf0d7aa5c911741588a17e6e790d5493eafdf5400ec909806cea1820753",
+    "notes": "Everything in 0.7.0 (Back keeps CarPlay, Home key fix, editable home tiles, equalizer, top-edge swipe for controls, CarPlay connecting screen, Working/Done/Failed on buttons) plus: CarPlay fixes itself when the iPhone is plugged in and it does not start, a Set the clock to Pacific time button, a lip-sync test switch on the equalizer screen, and a boot picture with Cooper that you switch on yourself.",
+    "apkAlt": "apk/trucktools-13-b.apk",
+    "sha256Alt": "df9ca87e0dae84b8dd40a0bbb66c341ff3f15cada9a9f4fcbb62299485437aac"
   },
   "commands": [],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
