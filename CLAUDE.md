@@ -163,3 +163,12 @@ app records them in every report so the first drives confirm or correct them):
   07, 09; never 04) and queues `obd-<trip stamp>.txt` in the format of the reports repo's
   `site/README.md`. Off: `settings put global trucktools_obd 0`. Parser check with canned
   replies: `app/test/obd/run.sh`. No adapter has been on the truck yet.
+- Seller's phone codes (read from `com.syu.bt` FinalBt / Ipc_New on 17 Dec 2026, not run on the
+  truck; kept as the fallback if `PhoneActivity`'s Android path fails a truck call). Bluetooth is
+  module 2. Commands: 7 dial (strs[0] = number), 6 key (ints[0]: 0 green/answer, 1 hang up,
+  digits 0-9 = 2..11, star 12, hash 13; also the tone during a call), 8 redial, 24 connect
+  (strs[0] = MAC), 13 cut link, 26 download phonebook. Updates: 9 phone state (0 disconnected,
+  1 connecting, 2 idle, 3 dialing, 4 ringing, 5 talking, 6 pairing, 7 conference), 7 phone name,
+  6 phone MAC, 8 call number, 12 talk time, 5 paired list, 22 phonebook, 35 call log. Call sound
+  to the speakers: main cmd 0 `[2]` (phone as source), `[0]` to let go. Do not send 40 or 41
+  (delete pairings).
