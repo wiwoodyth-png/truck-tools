@@ -124,6 +124,62 @@
     {
       "id": "2026-12-16-n4-report",
       "op": "report"
+    },
+    {
+      "id": "2026-12-16-p1-getprop-all",
+      "op": "shell",
+      "args": {
+        "cmd": "date; uptime; getprop",
+        "seconds": 120
+      }
+    },
+    {
+      "id": "2026-12-16-p2-packages-and-files",
+      "op": "shell",
+      "args": {
+        "cmd": "pm list packages -f -i; echo '== oem'; ls -laR /oem/app /oem/priv-app /oem/vital-app /oem/etc /oem/bin /oem/res 2>&1 | head -700; echo '== config'; cat /oem/config.ini 2>&1; cat /oem/app/config.txt 2>&1; echo '== system'; ls -la /system/app /system/priv-app /vendor/app 2>&1",
+        "seconds": 120
+      }
+    },
+    {
+      "id": "2026-12-16-p3-logcat-main",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v threadtime 2>/dev/null | grep -v 'USB OTG device' | tail -n 3500",
+        "seconds": 120
+      }
+    },
+    {
+      "id": "2026-12-16-p4-logcat-events-crash",
+      "op": "shell",
+      "args": {
+        "cmd": "echo '== events'; logcat -d -b events -v time 2>/dev/null | tail -n 1200; echo '== crash'; logcat -d -b crash -v time 2>/dev/null | tail -n 300; echo '== system'; logcat -d -b system -v time 2>/dev/null | tail -n 800; echo '== tombstones anr'; ls -la /data/tombstones /data/anr 2>&1",
+        "seconds": 120
+      }
+    },
+    {
+      "id": "2026-12-16-p5-carlink-audio-usb",
+      "op": "shell",
+      "args": {
+        "cmd": "echo '== carlink pkg'; dumpsys package com.syu.carlink | head -150; echo '== carlink activity'; dumpsys activity com.syu.carlink 2>&1 | head -120; echo '== audio'; dumpsys audio 2>&1 | head -260; echo '== flinger'; dumpsys media.audio_flinger 2>&1 | head -220; echo '== policy'; dumpsys media.audio_policy 2>&1 | head -150; echo '== usb'; dumpsys usb 2>&1 | head -120; echo '== input'; dumpsys input 2>&1 | head -200; cat /proc/bus/input/devices 2>&1",
+        "seconds": 120
+      }
+    },
+    {
+      "id": "2026-12-16-p6-system-state",
+      "op": "shell",
+      "args": {
+        "cmd": "echo '== activity'; dumpsys activity activities 2>&1 | head -260; echo '== services ours+syu'; dumpsys activity services 2>&1 | grep -E 'ServiceRecord|intent=' | head -200; echo '== procs'; ps -A -o USER,PID,PPID,RSS,NAME 2>&1; echo '== mem'; dumpsys meminfo 2>&1 | head -120; cat /proc/meminfo; echo '== wifi'; dumpsys wifi 2>&1 | head -80; echo '== power'; dumpsys power 2>&1 | head -80; echo '== window'; dumpsys window windows 2>&1 | grep -E 'Window #|mOwnerUid|package=' | head -120; echo '== accessibility'; settings get secure enabled_accessibility_services; echo '== settings'; settings list global; settings list system; settings list secure",
+        "seconds": 120
+      }
+    },
+    {
+      "id": "2026-12-16-p7-services-and-init",
+      "op": "shell",
+      "args": {
+        "cmd": "service list 2>&1; echo '== syu ms'; dumpsys package com.syu.ms | head -200; echo '== init rc'; ls -la /oem/etc /vendor/etc/init /system/etc/init 2>&1 | head -200; cat /vendor/etc/init/*carplay* /oem/etc/*.rc 2>&1 | head -200; echo '== sys class'; ls /sys/class 2>&1; ls -la /dev 2>&1 | head -200; echo '== bootanim'; ls -la /system/media/bootanimation.zip /oem/media /oem/res 2>&1; getprop | grep -i -E 'boot|logo'",
+        "seconds": 120
+      }
     }
   ],
   "moreCommands": [
@@ -230,6 +286,33 @@
         "package": "com.aurora.store",
         "allowInstalls": true
       }
+    },
+    {
+      "id": "2026-12-16-p8-module-dump-all",
+      "op": "module_dump",
+      "args": {
+        "modules": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "maxCode": 250,
+        "seconds": 8
+      }
+    },
+    {
+      "id": "2026-12-16-p9-report",
+      "op": "report"
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
