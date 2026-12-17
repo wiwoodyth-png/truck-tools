@@ -1,0 +1,10 @@
+[
+ {"id":"s0-say","op":"say","args":{"text":"Connected. Claude is working on the unit. Keep the hotspot on."}},
+ {"id":"s1-layout","op":"shell","args":{"seconds":60,"cmd":"df -h 2>&1; echo; mount | head -60; echo; ls -la /oem /oem/app /oem/priv-app /system/app /system/priv-app /vendor/app 2>&1; echo; du -sk /oem/* /system/app /system/priv-app 2>/dev/null"}},
+ {"id":"s2-state","op":"shell","args":{"seconds":60,"cmd":"settings list global | grep -i trucktools; getprop persist.sys.timezone; pm list packages -d; dumpsys window windows | grep -i 'Bubbie\\|mCurrentFocus'; cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN | head -12; getprop | grep -i 'fyt\\|lsec\\|carlink' | head -80"}},
+ {"id":"s3-swc","op":"swc_table","args":{"seconds":4}},
+ {"id":"s4-report","op":"report","args":{}},
+ {"id":"s5-oem-apps","op":"pull","args":{"path":"/oem/app","maxMb":250}},
+ {"id":"s6-etc","op":"pull","args":{"path":"/system/etc","maxMb":30}},
+ {"id":"s7-logo","op":"shell","args":{"seconds":30,"cmd":"ls -laL /dev/block/platform/soc/soc:ap-ahb/20600000.sdio/by-name/ 2>&1; ls -la /system/bin/convert /system/bin/splash 2>&1; ls -la /oem/media 2>&1"}}
+]
