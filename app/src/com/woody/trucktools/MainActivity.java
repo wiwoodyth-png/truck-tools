@@ -339,6 +339,17 @@ public class MainActivity extends Activity {
             }, 1200);
         });
 
+        // Boot picture
+        LinearLayout bp = Ui.card(this);
+        bp.addView(Ui.title(this, "Boot picture"));
+        bp.addView(Ui.text(this, "Show Cooper and Bubbie Truck when the unit powers on, in place of the seller's first picture. "
+                + "The original is saved and can be put back.", 15, Ui.MUTED, false));
+        LinearLayout bpr = Ui.row(this);
+        bpr.setPadding(0, Ui.dp(this, 12), 0, 0);
+        bpr.addView(Ui.button(this, "Boot picture", v -> startActivity(new Intent(this, BootPictureActivity.class))));
+        bp.addView(bpr);
+        root.addView(bp);
+
         // Updates and remote
         LinearLayout upd = Ui.card(this);
         upd.addView(Ui.title(this, "Updates over wifi"));

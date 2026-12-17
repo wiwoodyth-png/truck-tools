@@ -50,7 +50,7 @@ public class BootPictureActivity extends Activity {
     private void confirm() {
         new AlertDialog.Builder(this)
                 .setTitle("Change the boot picture?")
-                .setMessage("The original is saved first. You can put it back from this screen at any time.")
+                .setMessage("This writes the small picture area the unit shows at power-on, the same way the seller's own logo chooser does. It has not been done on this truck yet. The original is saved first, nothing is written if it cannot be saved, and you can put it back from this screen at any time.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Change it", (d, w) -> work(true))
                 .show();
