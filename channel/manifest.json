@@ -105,6 +105,28 @@
         "seconds": 40,
         "cmd": "getprop sys.carlink.type; dumpsys window windows | grep -E 'Bubbie|mCurrentFocus|mFocusedApp'; dumpsys activity activities | grep -E 'ResumedActivity|carlink' | head -8; settings list global | grep -iE 'trucktools'; logcat -d -t 3000 | grep -iE 'BackGuard|CarPlayConnect|CarPlayWatchdog|UnitState' | tail -60"
       }
+    },
+    {
+      "id": "v0-say",
+      "op": "say",
+      "args": {
+        "text": "Wheel test is recording now for 90 seconds. Press each wheel button slowly, 2 seconds each."
+      }
+    },
+    {
+      "id": "v1-swc",
+      "op": "swc_table",
+      "args": {
+        "seconds": 90
+      }
+    },
+    {
+      "id": "v2-keys",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "getprop sys.carlink.type; logcat -d -t 6000 | grep -iE 'canbus|keycode|KeyEvent|steer|swc|onKey|BackGuard|linkStop|carlink.*(connect|disconnect|state)' | tail -150"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
