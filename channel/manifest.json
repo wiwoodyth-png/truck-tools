@@ -9,5 +9,15 @@
     "sha256Alt": "1eddf4a3e6ae9090e81e4295a63dc8c6855a8e9a6479c210195039d0e4576cfc"
   },
   "commands": [],
+  "moreCommands": [
+    {
+      "id": "aa1-state",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; dumpsys package com.woody.trucktools | grep -E 'versionName|versionCode' | head -2; settings get global package_verifier_enable; settings get global verifier_verify_adb_installs; settings get global package_verifier_user_consent; getprop sys.carlink.type; settings list global | grep trucktools; logcat -d -t 20000 | grep -v ' Gps ' | grep -iE 'verif|PackageInstaller|INSTALL_FAILED|Finsky.*(scan|protect|verify)' | cut -c1-190 | tail -30"
+      }
+    }
+  ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
 }
