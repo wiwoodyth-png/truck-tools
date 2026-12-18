@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 27,
-    "versionName": "0.15.0",
-    "apk": "apk/trucktools-27.apk",
-    "sha256": "4ff1e2fce1d1387e9ecd1975e2a3047408a258ff05532721297d06a4a084a83f",
-    "notes": "Four sound buttons on the home screen (Rap, EDM, Country / Folk, Podcast). Steering wheel buttons also with the headlights on (our own button reader). Back on CarPlay uses the method that passed on the truck. Talk to text no longer pulls you into CarPlay.",
-    "apkAlt": "apk/trucktools-27-b.apk",
-    "sha256Alt": "4af13a7e0db7be5a9391a83d084b9c06428440a4ff22983fe2040cf0c9a04293"
+    "versionCode": 29,
+    "versionName": "0.16.0",
+    "apk": "apk/trucktools-29.apk",
+    "sha256": "f928c8a92eb443d7bb58486156943b2afa14bb0e0f39eb292c5f75da7af347f2",
+    "notes": "Steering wheel buttons also with the headlights on. Four sound buttons on the home screen (Rap, EDM, Country / Folk, Podcast). Back on CarPlay fixed. Talk to text no longer pulls you into CarPlay. Microphone page in Settings.",
+    "apkAlt": "apk/trucktools-29-b.apk",
+    "sha256Alt": "2df16ada0b9c664ed5a26f8696601b406570460a2e11bdb2a4bbd3fc0746f71b"
   },
   "commands": [],
   "moreCommands": [
