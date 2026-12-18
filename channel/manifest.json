@@ -439,6 +439,218 @@
       "args": {
         "seconds": 4
       }
+    },
+    {
+      "id": "ag0a",
+      "op": "say",
+      "args": {
+        "text": "Lights OFF. Steering learn starts in 20 seconds. First button will be NEXT. Hands off until told."
+      }
+    },
+    {
+      "id": "ag0b",
+      "op": "shell",
+      "args": {
+        "seconds": 20,
+        "cmd": "sleep 14; echo go"
+      }
+    },
+    {
+      "id": "ag1",
+      "op": "say",
+      "args": {
+        "text": "Steering learn, lights OFF. Now HOLD NEXT and keep holding."
+      }
+    },
+    {
+      "id": "ag2",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "ag3",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          6
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ag4",
+      "op": "say",
+      "args": {
+        "text": "Release. Now HOLD PREVIOUS and keep holding."
+      }
+    },
+    {
+      "id": "ag5",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "ag6",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          5
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ag7",
+      "op": "say",
+      "args": {
+        "text": "Release. Now HOLD VOLUME UP and keep holding."
+      }
+    },
+    {
+      "id": "ag8",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "ag9",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          3
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ag10",
+      "op": "say",
+      "args": {
+        "text": "Release. Now HOLD VOLUME DOWN and keep holding."
+      }
+    },
+    {
+      "id": "ag11",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "ag12",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          4
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ag13",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 4,
+        "ints": [],
+        "listen": [
+          4
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ag14",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          0
+        ],
+        "listen": [
+          4
+        ],
+        "seconds": 2
+      }
+    },
+    {
+      "id": "ag15",
+      "op": "say",
+      "args": {
+        "text": "Release. Learn saved. Try all four buttons."
+      }
+    },
+    {
+      "id": "ag16",
+      "op": "swc_table",
+      "args": {
+        "seconds": 4
+      }
+    },
+    {
+      "id": "ag99",
+      "op": "session",
+      "args": {
+        "minutes": 60
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
