@@ -255,6 +255,14 @@
         "seconds": 60,
         "cmd": "date; cat /data/data/com.syu.ms/shared_prefs/customer_0.xml | head -30; sleep 25; logcat -d -t 6000 | grep -v ' Gps ' | grep -iE 'canbus|CanBus|cartype|carId|keycode|onKey|steer' | cut -c1-200 | tail -50; ps -A | grep -E 'canbus'"
       }
+    },
+    {
+      "id": "k2-can",
+      "op": "shell",
+      "args": {
+        "seconds": 90,
+        "cmd": "date; sleep 45; date; logcat -d -t 12000 | grep -v ' Gps ' | grep -iE 'canbusid|U_CANBUS_ID|keycode|KeyEvent|onKey|dispatchKey|steer|Vol|mcukey|key =' | grep -v 'qualified user' | awk '!seen[substr($0,32)]++' | cut -c1-200 | tail -60; logcat -d -t 3000 | grep ' canbus ' | awk '{print $NF}' | sort | uniq -c | sort -rn | head -15"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
