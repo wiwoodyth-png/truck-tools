@@ -101,6 +101,21 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
+            android:name=".FilesActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
+            android:name=".StatusActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape" />
+
+        <provider
+            android:name=".FilesProvider"
+            android:authorities="com.woody.trucktools.files"
+            android:exported="true" />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="true"
             android:screenOrientation="sensorLandscape" />
