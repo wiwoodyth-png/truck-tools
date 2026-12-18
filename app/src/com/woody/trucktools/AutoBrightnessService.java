@@ -199,6 +199,15 @@ public class AutoBrightnessService extends Service {
                     if (!on) {
                         endManualHold("ignition off");
                         if (trips != null) trips.end("ignition off");
+                        // One check-in while the Wi-Fi is still up, so a parked truck sends the
+                        // trip and picks up commands. It holds no wake lock and starts nothing
+                        // the core service would wait for, so it cannot delay the sleep; if the
+                        // unit sleeps first, the check simply runs at the next ignition on.
+                        // Off: settings put global trucktools_checkin_at_off 0.
+                        if (code == Fyt.MAIN_U_ACC_ON && android.provider.Settings.Global.getInt(
+                                getContentResolver(), "trucktools_checkin_at_off", 1) != 0) {
+                            com.woody.trucktools.remote.RemoteJob.runSoon(getApplicationContext());
+                        }
                     } else {
                         wifiBackOn("ignition on");
                         new Thread(new Runnable() {

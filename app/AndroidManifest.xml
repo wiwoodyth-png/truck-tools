@@ -73,6 +73,10 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
+            android:name=".WiringActivity"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
             android:name=".WizardActivity"
             android:screenOrientation="sensorLandscape" />
 

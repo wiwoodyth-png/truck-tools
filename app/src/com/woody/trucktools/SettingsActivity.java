@@ -84,7 +84,7 @@ public class SettingsActivity extends Activity {
                         : "Manual. Automatic day and night is off",
                 () -> startActivity(new Intent(this, MainActivity.class)));
         row("Date and time", this::clockLine, this::chooseClock);
-        row("Steering wheel buttons", () -> "Button test, live readings, the seller's learning screen",
+        row("Steering wheel buttons", () -> "Button test, live readings, wiring check, the seller's learning screen",
                 this::chooseSteering);
         row("CarPlay helpers", this::carPlayLine, this::chooseCarPlay);
         row("Boot picture", () -> "The picture shown when the unit powers on",
@@ -232,12 +232,14 @@ public class SettingsActivity extends Activity {
         List<String> items = new ArrayList<>();
         items.add("Guided button test");
         items.add("Live readings");
+        items.add("Wheel wiring check");
         if (seller) items.add("The seller's learning screen");
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Steering wheel buttons")
                 .setItems(items.toArray(new String[0]), (d, which) -> {
                     if (which == 0) startActivity(new Intent(this, WizardActivity.class));
                     else if (which == 1) startActivity(new Intent(this, DiagActivity.class));
+                    else if (which == 2) startActivity(new Intent(this, WiringActivity.class));
                     else launch(SELLER_STEER);
                 }).show();
     }

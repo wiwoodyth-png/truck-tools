@@ -33,6 +33,8 @@ public final class Fyt {
 
     static final int STEER_NOT_LEARNED = 50;
     public static final int STEER_CHANNELS = 6;
+    public static final int STEER_G_TABLE = 0;              // get: ints[0] = entry 0..49 -> [saved value]
+    public static final int STEER_G_INPUT = 1;              // get: ints[0] = input 0..5 -> [last value from the MCU]
 
     /** Key index -> name, from com.syu.ipc.data.FinalSteer. */
     static String keyName(int i) {

@@ -81,7 +81,7 @@ public final class CommandRunner {
             case "swc_table":
                 return swcTable(a.optLong("seconds", 4));
             case "swc_record":
-                return swcRecord(a.optLong("seconds", 60));
+                return swcRecord(a.optLong("seconds", 60), a.optBoolean("detect", false));
             case "toolkit":
                 return toolkitOp(a);
             case "module_dump":
@@ -169,22 +169,26 @@ public final class CommandRunner {
 
     /**
      * Records the six raw wheel inputs every 100 ms for up to two minutes, with the lights
-     * state, so presses can be read afterwards from here. Uses detect mode (the same switch the
-     * seller's learning screen uses), so the wheel buttons do nothing while it runs, and switches
-     * it off again at the end. Learns and saves nothing. Added after 17 Dec 2026, when swc_table
-     * turned out to capture only the table.
+     * state, so presses can be read afterwards from here. Learns and saves nothing.
+     *
+     * Default (from 0.14.0): detect mode stays off, so the wheel buttons keep working. The values
+     * are read with the steer module's get(1, [input]), which returns the last value the MCU
+     * sent. Whether the MCU sends new values outside detect mode is not known (18 Dec 2026):
+     * the summary at the end says whether anything moved. args.detect true switches detect mode
+     * on for the recording, as before (the wheel buttons then do nothing while it runs).
      */
-    private String swcRecord(long seconds) {
+    private String swcRecord(long seconds, boolean detect) {
         final int ch = com.woody.trucktools.Fyt.STEER_CHANNELS;
         final int[] now = new int[ch];
         java.util.Arrays.fill(now, -1);
         final int[] lamp = {-1};
         final int[] learning = {-1};
+        final int[] pushed = {0};
         com.woody.trucktools.Toolkit tk = new com.woody.trucktools.Toolkit(ctx);
         if (!tk.bind()) return "com.syu.ms not found on this unit";
         waitConnected(tk);
         tk.register(10, com.woody.trucktools.Fyt.STEER_U_SCAN_ADC, (m, code, ints) -> {
-            if (ints != null && ints.length >= 2 && ints[0] >= 0 && ints[0] < ch) now[ints[0]] = ints[1];
+            if (ints != null && ints.length >= 2 && ints[0] >= 0 && ints[0] < ch) { now[ints[0]] = ints[1]; pushed[0]++; }
         });
         tk.register(10, com.woody.trucktools.Fyt.STEER_U_ADC, (m, code, ints) -> {
             if (ints != null && ints.length > 0) learning[0] = ints[0];
@@ -192,32 +196,64 @@ public final class CommandRunner {
         tk.register(0, 4, (m, code, ints) -> { if (ints != null && ints.length > 0) lamp[0] = ints[0]; });
         long secs = Math.min(Math.max(seconds, 5), 120);
         StringBuilder sb = new StringBuilder();
-        sb.append("raw wheel inputs every 100 ms for ").append(secs).append(" s (detect mode on, nothing learned or saved)\n");
+        sb.append("raw wheel inputs every 100 ms for ").append(secs).append(" s (detect mode ")
+                .append(detect ? "on: wheel buttons paused" : "off: wheel buttons keep working, values read with get")
+                .append("; nothing learned or saved)\n");
         sb.append("ms,lights,held,v0,v1,v2,v3,v4,v5\n");
-        tk.cmd(10, com.woody.trucktools.Fyt.STEER_C_DETECT, 1);
+        int[] lo = new int[ch], hi = new int[ch];
+        java.util.Arrays.fill(lo, Integer.MAX_VALUE);
+        java.util.Arrays.fill(hi, Integer.MIN_VALUE);
+        int rows = 0, answered = 0;
+        if (detect) tk.cmd(10, com.woody.trucktools.Fyt.STEER_C_DETECT, 1);
         try {
             long start = android.os.SystemClock.elapsedRealtime();
             String last = "";
             int same = 0;
             while (android.os.SystemClock.elapsedRealtime() - start < secs * 1000) {
                 Thread.sleep(100);
+                if (!detect) {
+                    for (int i = 0; i < ch; i++) {
+                        int[] v = tk.get(10, com.woody.trucktools.Fyt.STEER_G_INPUT, i);
+                        if (v != null && v.length > 0) { now[i] = v[0]; answered++; }
+                    }
+                }
                 StringBuilder row = new StringBuilder();
                 row.append(lamp[0]).append(',').append(learning[0]);
-                for (int v : now) row.append(',').append(v);
+                for (int i = 0; i < ch; i++) {
+                    row.append(',').append(now[i]);
+                    if (now[i] >= 0) { lo[i] = Math.min(lo[i], now[i]); hi[i] = Math.max(hi[i], now[i]); }
+                }
                 String r = row.toString();
                 // Unchanged rows are counted instead of repeated, so two minutes stay readable.
                 if (r.equals(last)) { same++; continue; }
                 if (same > 0) sb.append("  (same for ").append(same).append(" more samples)\n");
                 same = 0;
                 last = r;
+                rows++;
                 sb.append(android.os.SystemClock.elapsedRealtime() - start).append(',').append(r).append('\n');
             }
             if (same > 0) sb.append("  (same for ").append(same).append(" more samples)\n");
         } catch (InterruptedException ignored) {
         } finally {
-            tk.cmd(10, com.woody.trucktools.Fyt.STEER_C_DETECT, 0);
-            try { Thread.sleep(300); } catch (InterruptedException ignored) { }
+            if (detect) {
+                tk.cmd(10, com.woody.trucktools.Fyt.STEER_C_DETECT, 0);
+                try { Thread.sleep(300); } catch (InterruptedException ignored) { }
+            }
             tk.unbind();
+        }
+        sb.append("summary: lowest..highest per input:");
+        boolean moved = false;
+        for (int i = 0; i < ch; i++) {
+            if (hi[i] < lo[i]) { sb.append(" v").append(i).append("=none"); continue; }
+            sb.append(" v").append(i).append('=').append(lo[i]).append("..").append(hi[i]);
+            if (hi[i] != lo[i]) moved = true;
+        }
+        sb.append("\nvalues pushed by the core service: ").append(pushed[0]);
+        if (!detect) sb.append(", get answers: ").append(answered);
+        sb.append("\n");
+        if (!detect && !moved) {
+            sb.append("nothing moved with detect mode off. If a wheel button was pressed during this recording, the MCU sends\n"
+                    + "input values only in detect mode: record again with args.detect true.\n");
         }
         return sb.toString();
     }

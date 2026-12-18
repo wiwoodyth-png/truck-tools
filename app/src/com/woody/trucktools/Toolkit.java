@@ -24,7 +24,7 @@ import java.util.List;
  *   bind action "com.syu.ms.toolkit" in package "com.syu.ms"
  *   IRemoteToolkit   1 getRemoteModule(int) -> IBinder
  *   IRemoteModule    1 cmd(int, int[], float[], String[])   oneway
- *                    2 get(...)                              (unused here)
+ *                    2 get(int, int[], float[], String[]) -> int flag, then int[], float[], String[]
  *                    3 register(IModuleCallback, int code, int 1)   oneway
  *                    4 unregister(IModuleCallback, int code)        oneway
  *   IModuleCallback  1 update(int code, int[], float[], String[])
@@ -154,6 +154,38 @@ public final class Toolkit implements ServiceConnection {
         } catch (RemoteException e) {
             Log.w(TAG, "cmd " + module + "/" + code + " failed", e);
             return false;
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
+    }
+
+    /**
+     * Asks a module for a stored value and waits for the answer (a few milliseconds; do not call
+     * it in a tight loop on the main thread). Returns the int part, or null when the module has
+     * no answer for that code, or while disconnected.
+     * Steering module (read from com.syu.ms, 18 Dec 2026): get(0, [i]) is saved table entry i
+     * (0..49), get(1, [ch]) the last value the MCU sent for wheel input ch (0..5). Neither needs
+     * detect mode, but the MCU decides when it sends new input values.
+     */
+    public int[] get(int module, int code, int... ints) {
+        IBinder m = module(module);
+        if (m == null) return null;
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(D_MODULE);
+            data.writeInt(code);
+            data.writeIntArray(ints);
+            data.writeFloatArray(null);
+            data.writeStringArray(null);
+            m.transact(2, data, reply, 0);
+            reply.readException();
+            if (reply.readInt() == 0) return null;
+            return reply.createIntArray();
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "get " + module + "/" + code + " failed: " + e);
+            return null;
         } finally {
             reply.recycle();
             data.recycle();

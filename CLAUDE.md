@@ -98,6 +98,11 @@ access, but nothing that can brick it: no reflash, no partition writes, leave th
 From 0.13.0 (send only after `online-v23` or later): `swc_record` (args.seconds up to 120: the six
 raw wheel inputs every 100 ms with the lights state; uses detect mode, so the wheel buttons do
 nothing while it runs; learns and saves nothing). `swc_table` only reads the saved table.
+From 0.14.0 (code 25; send only after `online-v25` or later): `swc_record` leaves detect mode
+off by default and reads the inputs with the steer module's `get(1, [input])`, so the wheel
+buttons keep working; `args.detect` true gives the old behaviour. Its summary line says whether
+anything moved: if nothing moved although a button was pressed, the MCU sends inputs only in
+detect mode.
 Rules learned in the live session of 17 Dec 2026: never start a screen or send a key remotely
 while Woody is in CarPlay without telling him first; the unit has no `awk`; its logcat is flooded
 by ` Gps ` lines (filter them out); a large `pull` blocks every later command until it is done;
@@ -226,3 +231,30 @@ app records them in every report so the first drives confirm or correct them):
     ran through the night) and sends nothing while asleep. It joins the neighbor's Wi-Fi where
     the truck is parked. MCU: `2024.04.30 NOR_812L_F2L_CMS32P32F32 Ver 3.0(FYT)`.
   - `build.sh` used to go on after a javac error; it now exits 4.
+- Read from the seller's `com.syu.ms` on 18 Dec 2026 (decompiled; not all seen on the truck):
+  - Toolkit `get` (IRemoteModule transaction 2, same arguments as `cmd`, answers a flag and then
+    ints, floats, strings): steer `get(0, [i])` is saved table entry i (0..49), `get(1, [ch])` the
+    last value the MCU sent for wheel input ch (0..5). Neither needs detect mode, but the values
+    come from MCU frames 81..86 and the MCU decides when to send them (unknown outside detect
+    mode). `Toolkit.get` wraps it; the Wheel wiring check screen (Settings, Steering wheel
+    buttons; `WiringActivity`) shows the six values, the lights state and a steady or noisy line.
+  - Ignition off: the MCU repeats frame 0x89 0x53. `com.syu.ms` then sets `sys.fyt.sleeping` 1 and
+    main update 103 = 1, on the third repeat mutes and switches the amp off, switches Wi-Fi off
+    (remembering it in `persist.sys.wifi.states`), and acknowledges after more than four repeats.
+    Frame 0x89 0x55: `sys.sleeptimes` + 1, it kills apps, calls goToSleep, update 103 = 0. When
+    `sys.sleeptimes` passes 50 it reboots instead of sleeping. The timing is the MCU's; nothing an
+    app does delays it. From 0.14.0 Bubbie Truck asks for one check-in at ignition off (job, no
+    wake lock; off: global `trucktools_checkin_at_off` 0); if Wi-Fi is already gone it simply
+    runs at the next ignition on.
+  - Back key: the on-screen Back is injected by `com.fyt.screenbutton` (its `SendKey` thread,
+    keycode 4, `InputManager.injectInputEvent`); `com.syu.ms` injects wheel and panel keys itself
+    (`j1/q0.A`). Props `persist.syu.back.mirror` and `persist.syu.backui3rd` exist, effect unknown.
+    Car Link's black picture: `CarplayView` posts Start Projection 200 ms after its surface
+    appears and cancels it on losing window focus, with no retry.
+  - Lip sync: `persist.fyt.ASPEnable` is not read in `com.syu.ms` or `com.syu.settings` (it lives
+    in the eq app or the audio layer); no middle setting between on and off was found.
+  - Radio on this unit (`sys.fyt.radio_type` 4) has two paths: `NativeRadio` inside ms (only with
+    `persist.lsec.radio.ms_handler`), or a relay that forwards each command to `com.syu.radio`'s
+    service as radio update 28 `[cmd, arg]`. The truck's log shows ms binding that service, so the
+    relay is likely: there area is ignored, band (cmd 11) accepts -3 FM, -2 AM, -1 toggle, tune
+    must be cmd 13 `[1, freq]`, and the frequency update stays 0 until the seller service reports.

@@ -13,6 +13,9 @@ public class FakeToolkitService extends Service {
     final Map<String, List<IBinder>> regs = new HashMap<>();
     final Map<Integer, Binder> modules = new HashMap<>();
     int lamp = 0, level = 60; boolean detect = false; int tickN = 0;
+    /** Last wheel input values, as com.syu.ms keeps them. Test prop debug.fakems.adc_always 1: they also move with detect mode off. */
+    final int[] adc = {213, 255, 234, 255, 253, 255};
+    boolean streaming;
 
     final Binder toolkit = new Binder() {
         @Override protected boolean onTransact(int code, Parcel d, Parcel r, int f) throws RemoteException {
@@ -36,6 +39,16 @@ public class FakeToolkitService extends Service {
                     int c = d.readInt(); int[] ints = d.createIntArray(); d.createFloatArray(); d.createStringArray();
                     Log.i(T, "cmd module=" + id + " code=" + c + " ints=" + Arrays.toString(ints));
                     onCmd(id, c, ints);
+                    return true;
+                } else if (code == 2) {
+                    int c = d.readInt(); int[] ints = d.createIntArray(); d.createFloatArray(); d.createStringArray();
+                    r.writeNoException();
+                    int a = ints != null && ints.length > 0 ? ints[0] : -1;
+                    if (id == 10 && c == 1 && a >= 0 && a < 6) {
+                        r.writeInt(1); r.writeIntArray(new int[]{adc[a]}); r.writeFloatArray(null); r.writeStringArray(null);
+                    } else if (id == 10 && c == 0 && a >= 0 && a < 50) {
+                        r.writeInt(1); r.writeIntArray(new int[]{a >= 3 && a <= 6 ? 0 : 50}); r.writeFloatArray(null); r.writeStringArray(null);
+                    } else r.writeInt(0);
                     return true;
                 } else if (code == 3) {
                     IBinder cb = d.readStrongBinder(); int uc = d.readInt(); int now = d.readInt();
@@ -90,7 +103,7 @@ public class FakeToolkitService extends Service {
     void onCmd(int m, int c, int[] ints) {
         if (m == 1) radioCmd(c, ints);
         if (m == 0 && c == 10 && ints != null && ints.length > 0) { level = ints[0]; broadcast(0, 31, level); }
-        if (m == 10 && c == 2 && ints != null && ints.length > 0) { detect = ints[0] == 1; if (detect) h.post(stream); }
+        if (m == 10 && c == 2 && ints != null && ints.length > 0) { detect = ints[0] == 1; if (detect && !streaming) h.post(stream); }
     }
 
     void sendCurrent(int m, int c, IBinder cb) {
@@ -121,13 +134,22 @@ public class FakeToolkitService extends Service {
         finally { p.recycle(); }
     }
 
+    static boolean adcAlways() {
+        try {
+            return "1".equals(Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, "debug.fakems.adc_always"));
+        } catch (Throwable t) { return false; }
+    }
+
     final Runnable stream = new Runnable() { public void run() {
-        if (!detect) return;
+        if (!detect && !adcAlways()) { streaming = false; return; }
+        streaming = true;
         tickN++;
         int[] idle = {213, 255, 234, 255, 253, 255};
         for (int ch = 0; ch < 6; ch++) {
             int v = idle[ch];
             if (ch == 0 && (tickN / 5) % 2 == 1) v = lamp == 1 ? 12 : 3; // a button press, shifted by lights
+            if (ch == 2 && lamp == 1) v = 228 + (tickN % 3) * 5;          // noisy with the lights on
+            adc[ch] = v;
             broadcast(10, 3, ch, v);
         }
         h.postDelayed(this, 200);
@@ -135,6 +157,7 @@ public class FakeToolkitService extends Service {
 
     final Runnable lampToggle = new Runnable() { public void run() {
         lamp = 1 - lamp; Log.i(T, "lamp now " + lamp); broadcast(0, 4, lamp);
+        if (!streaming) h.post(stream);
         h.postDelayed(this, 8000);
     }};
 
