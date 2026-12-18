@@ -342,6 +342,14 @@
         "seconds": 20,
         "cmd": "date; getprop persist.fyt.ASPEnable; getprop persist.fyt.ValueForEQ; getprop persist.fyt.ValueForBass; getprop sys.carlink.type; settings list global | grep -i trucktools; logcat -d -t 20000 | grep realCanbusId | cut -c1-110 | tail -2"
       }
+    },
+    {
+      "id": "n1-state",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "date; getprop persist.sys.timezone; getprop sys.carlink.type; getprop persist.fyt.ASPEnable; logcat -d -t 30000 | grep realCanbusId | cut -c1-110 | tail -3; grep -o 'canbus[^<]*' /data/data/com.syu.ms/shared_prefs/app_store.xml | head -3; grep -rhoE '.{60}(7471398|11862469).{20}' /data/data/com.syu.ms/shared_prefs/ | head -4; logcat -d -t 30000 | grep -E 'ActivityManager: START.*(PhoneActivity|com.syu.bt)' | cut -c1-150 | tail -3; getprop | grep -iE 'mcu|fyt.*ver' | head"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
