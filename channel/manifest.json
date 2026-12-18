@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 23,
-    "versionName": "0.13.0",
-    "apk": "apk/trucktools-23.apk",
-    "sha256": "0053b37b96b85ba176b0dde6e813ca26274754fa47be3caa736303c4898655e9",
-    "notes": "From the evening in the truck: lip sync switch on the home screen and in the top swipe panel; Back on CarPlay rebuilt so it no longer blacks out the picture (on again, switch in Settings, CarPlay helpers); Radio tile opens the seller's radio until ours is fixed; easier top swipe without the seller's gray panel; no scratch when changing equalizer presets.",
-    "apkAlt": "apk/trucktools-23-b.apk",
-    "sha256Alt": "0e6ee1d508849ac67061d9c0aa74dac5bbc4187259eaf9e9e40c8598406d1137"
+    "versionCode": 25,
+    "versionName": "0.14.0",
+    "apk": "apk/trucktools-25.apk",
+    "sha256": "3aeec98ff5042ef5cd1e00238fb00a6f0e2d3fbc928dc3b082ccbc0f8f02656e",
+    "notes": "From the evening in the truck: lip sync switch on the home screen and in the top swipe panel; Back on CarPlay rebuilt so it no longer blacks out the picture (on again, switch in Settings, CarPlay helpers); Radio tile opens the seller's radio until ours is fixed; easier top swipe without the seller's gray panel; no scratch when changing equalizer presets; Wheel wiring check screen; one check-in when the truck is switched off.",
+    "apkAlt": "apk/trucktools-25-b.apk",
+    "sha256Alt": "1eddf4a3e6ae9090e81e4295a63dc8c6855a8e9a6479c210195039d0e4576cfc"
   },
   "commands": [],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
