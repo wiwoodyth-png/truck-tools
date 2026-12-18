@@ -9,5 +9,71 @@
     "sha256Alt": "1299336bf2ccd48634ae543620d7b3421915eafa4d604e9bc2a352a05a16d809"
   },
   "commands": [],
+  "moreCommands": [
+    {
+      "id": "s0-say",
+      "op": "say",
+      "args": {
+        "text": "Connected. Claude is working on the unit. Keep the hotspot on."
+      }
+    },
+    {
+      "id": "s1-layout",
+      "op": "shell",
+      "args": {
+        "seconds": 60,
+        "cmd": "df -h 2>&1; echo; mount | head -60; echo; ls -la /oem /oem/app /oem/priv-app /system/app /system/priv-app /vendor/app 2>&1; echo; du -sk /oem/* /system/app /system/priv-app 2>/dev/null"
+      }
+    },
+    {
+      "id": "s2-state",
+      "op": "shell",
+      "args": {
+        "seconds": 60,
+        "cmd": "settings list global | grep -i trucktools; getprop persist.sys.timezone; pm list packages -d; dumpsys window windows | grep -i 'Bubbie\\|mCurrentFocus'; cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN | head -12; getprop | grep -i 'fyt\\|lsec\\|carlink' | head -80"
+      }
+    },
+    {
+      "id": "s3-swc",
+      "op": "swc_table",
+      "args": {
+        "seconds": 4
+      }
+    },
+    {
+      "id": "s4-report",
+      "op": "report",
+      "args": {}
+    },
+    {
+      "id": "s7-logo",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "ls -laL /dev/block/platform/soc/soc:ap-ahb/20600000.sdio/by-name/ 2>&1; ls -la /system/bin/convert /system/bin/splash 2>&1; ls -la /oem/media 2>&1"
+      }
+    },
+    {
+      "id": "s8-canbus",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "getprop | grep -i 'can\\|steer\\|swc\\|key' ; dumpsys package com.syu.canbus | grep -i 'versionName\\|enabled' | head; ls -la /data/data/com.syu.canbus/shared_prefs /data/data/com.syu.ms/shared_prefs 2>&1 | head -40"
+      }
+    },
+    {
+      "id": "s9-modules",
+      "op": "module_dump",
+      "args": {
+        "modules": [
+          0,
+          7,
+          10
+        ],
+        "maxCode": 200,
+        "seconds": 6
+      }
+    }
+  ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
 }
