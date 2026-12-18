@@ -84,7 +84,7 @@ public class SettingsActivity extends Activity {
                         : "Manual. Automatic day and night is off",
                 () -> startActivity(new Intent(this, MainActivity.class)));
         row("Date and time", this::clockLine, this::chooseClock);
-        row("Steering wheel buttons", () -> "Button test, live readings, wiring check, the seller's learning screen",
+        row("Steering wheel buttons", () -> "Button test, wiring check, our own button reader and learning",
                 this::chooseSteering);
         row("CarPlay helpers", this::carPlayLine, this::chooseCarPlay);
         row("Boot picture", () -> "The picture shown when the unit powers on",
@@ -233,13 +233,24 @@ public class SettingsActivity extends Activity {
         items.add("Guided button test");
         items.add("Live readings");
         items.add("Wheel wiring check");
-        if (seller) items.add("The seller's learning screen");
+        items.add(WheelKeys.on(this) ? "Our own button reader: ON (tap to switch off)"
+                : "Our own button reader: OFF (tap to switch on; works with headlights on)");
+        items.add("Learn the four buttons (headlights off)");
+        if (seller) items.add("The seller's learning screen (not for Next and Previous)");
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Steering wheel buttons")
                 .setItems(items.toArray(new String[0]), (d, which) -> {
                     if (which == 0) startActivity(new Intent(this, WizardActivity.class));
                     else if (which == 1) startActivity(new Intent(this, DiagActivity.class));
                     else if (which == 2) startActivity(new Intent(this, WiringActivity.class));
+                    else if (which == 3) {
+                        boolean now = !WheelKeys.on(this);
+                        WheelKeys.set(this, now);
+                        android.widget.Toast.makeText(this, now
+                                ? "Own button reader on. Give it 5 seconds, then try the wheel buttons."
+                                : "Own button reader off. The unit's learned buttons are back.",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    } else if (which == 4) startActivity(new Intent(this, WheelLearnActivity.class));
                     else launch(SELLER_STEER);
                 }).show();
     }
@@ -251,16 +262,24 @@ public class SettingsActivity extends Activity {
 
     private void chooseCarPlay() {
         final boolean guard = BackGuard.wanted(this), screen = CarPlayConnect.wanted(this);
+        final boolean stay = BackGuard.stayWanted(this);
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("CarPlay helpers")
                 .setItems(new String[]{
                         (guard ? "Turn off" : "Turn on") + ": Back acts as Home on the CarPlay screen",
                         (screen ? "Turn off" : "Turn on") + ": our connecting screen over Car Link",
+                        (stay ? "Turn off" : "Turn on") + ": CarPlay stays in the background during talk to text and Siri",
                         "Restart CarPlay now"}, (d, which) -> {
                     if (which == 0) BackGuard.set(this, !guard);
                     else if (which == 1) {
                         try {
                             Settings.Global.putInt(getContentResolver(), "trucktools_connect_screen", screen ? 0 : 1);
+                        } catch (Throwable t) {
+                            say("The unit refused the change.");
+                        }
+                    } else if (which == 2) {
+                        try {
+                            Settings.Global.putInt(getContentResolver(), BackGuard.STAY, stay ? 0 : 1);
                         } catch (Throwable t) {
                             say("The unit refused the change.");
                         }

@@ -78,12 +78,12 @@ final class BackGuard {
 
     /** 0 off, 1 ask Android not to finish Car Link, 2 the focus window. */
     static int mode(Context c) {
-        return Settings.Global.getInt(c.getContentResolver(), SWITCH, 1);
+        return Settings.Global.getInt(c.getContentResolver(), SWITCH, 2);
     }
 
     static void set(Context c, boolean on) {
         try {
-            Settings.Global.putInt(c.getContentResolver(), SWITCH, on ? 1 : 0);
+            Settings.Global.putInt(c.getContentResolver(), SWITCH, on ? 2 : 0);
         } catch (Throwable t) {
             Log.w(TAG, "could not save the switch: " + t);
         }
@@ -111,6 +111,22 @@ final class BackGuard {
             } catch (Throwable t) {
                 Log.w(TAG, "one-time switch-on skipped: " + t);
             }
+            // 18 Dec 2026, on the truck: method 1 (asking Android not to finish Car Link) kept the
+            // link but left the picture black until Car Link was closed and the iPhone replugged,
+            // because Car Link's own Back handling had already run. Method 2 (this window, taking
+            // the focus only after 6 s) passed twice. So a unit still on 1 is moved to 2 once.
+            try {
+                android.content.SharedPreferences p = app.getSharedPreferences("backguard", Context.MODE_PRIVATE);
+                if (!p.getBoolean("to2", false)) {
+                    p.edit().putBoolean("to2", true).commit();
+                    if (mode(app) == 1) {
+                        Settings.Global.putInt(app.getContentResolver(), SWITCH, 2);
+                        Log.i(TAG, "guard moved from method 1 to method 2 (0.15.0)");
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "move to method 2 skipped: " + t);
+            }
             main.post(tick);
         });
     }
@@ -122,7 +138,14 @@ final class BackGuard {
                 int mode = mode(app);
                 if (mode == 1 && !BackVeto.usable()) mode = 2;   // plan B, or the unit refused
                 BackVeto.arm(app, need && mode == 1);
-                BackVeto.keep(app, mode == 1);
+                boolean stayOn = stayWanted(app) && BackVeto.usable();
+                BackVeto.keep(app, mode == 1 || stayOn, mode == 1);
+                // Stay-put: CarPlay connected for a while and Car Link not in front.
+                Boolean up = UnitState.carPlayUp();
+                long t = android.os.SystemClock.elapsedRealtime();
+                if (up == null || !up) upSince = 0;
+                else if (upSince == 0) upSince = t;
+                BackVeto.stay(stayOn && upSince != 0 && t - upSince > 10_000 && !carLinkInFront());
                 boolean window = need && mode == 2;
                 long now = android.os.SystemClock.elapsedRealtime();
                 if (!window) neededSince = 0;
@@ -137,6 +160,21 @@ final class BackGuard {
             main.postDelayed(this, TICK_MS);
         }
     };
+
+    /** Global setting: 1 (default) keeps Car Link from jumping to the front by itself. */
+    static final String STAY = "trucktools_carplay_stay";
+    private static long upSince;
+
+    static boolean stayWanted(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), STAY, 1) == 1;
+    }
+
+    private static boolean carLinkInFront() {
+        ActivityManager am = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
+        List<ActivityManager.RunningTaskInfo> t = am.getRunningTasks(1);
+        return !t.isEmpty() && t.get(0).topActivity != null
+                && CarPlayRecovery.CARLINK.equals(t.get(0).topActivity.getPackageName());
+    }
 
     /** True when CarPlay is connected and Car Link is the activity in front. */
     private static boolean needed() {

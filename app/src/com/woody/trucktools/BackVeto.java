@@ -47,6 +47,31 @@ final class BackVeto extends Binder implements IInterface {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static BackVeto registered;
     private static volatile boolean armed;
+    /** Stay-put (0.15.0): while true, Car Link may not bring itself to the front. */
+    private static volatile boolean stay;
+    private static volatile long allowUntil, lastStay;
+    static final String CARLINK_PKG = "com.syu.carlink";
+
+    /**
+     * Talk to text or Siri on the iPhone makes Car Link start its own screen over whatever is
+     * shown (seen on the truck, 17 and 18 Dec 2026: START of com.syu.carlink from its own uid).
+     * While CarPlay is connected and Car Link is not in front, BackGuard sets this and the
+     * controller answers "no" to a start of Car Link, unless one of our own screens asked for
+     * it in the last few seconds (allow()). The sound is not touched. Coming back through the
+     * recent apps list is not a start and always works.
+     */
+    static void stay(boolean on) {
+        stay = on && registered != null;
+    }
+
+    /** One of our screens is about to open an app on the driver's tap: let Car Link through. */
+    static void allow() {
+        allowUntil = android.os.SystemClock.elapsedRealtime() + 5000;
+    }
+
+    static long lastStay() {
+        return lastStay;
+    }
     private static volatile long armedAt, lastVeto;
     private static boolean refused;
     private static long lastAnchor, lastSet;
@@ -71,6 +96,11 @@ final class BackVeto extends Binder implements IInterface {
 
     /** Registers or removes the controller to match the switch. Main thread. */
     static void keep(Context c, boolean want) {
+        keep(c, want, want);
+    }
+
+    /** anchor: only the Back method needs the blank screen at the bottom of the stack. */
+    static void keep(Context c, boolean want, boolean anchor) {
         app = c.getApplicationContext();
         if (want && registered == null && usable()) {
             BackVeto v = new BackVeto();
@@ -95,7 +125,7 @@ final class BackVeto extends Binder implements IInterface {
                 lastSet = now;
                 set(registered);
             }
-            anchor();
+            if (anchor) anchor();
         }
     }
 
@@ -143,12 +173,26 @@ final class BackVeto extends Binder implements IInterface {
             case INTERFACE_TRANSACTION:
                 reply.writeString(DESCRIPTOR);
                 return true;
-            case T_STARTING:            // boolean activityStarting(Intent, String pkg): yes, always
+            case T_STARTING: {          // boolean activityStarting(Intent, String pkg)
                 data.enforceInterface(DESCRIPTOR);
-                if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "activity starting");
+                boolean no = false;
+                if (stay) {
+                    try {
+                        if (data.readInt() != 0) Intent.CREATOR.createFromParcel(data);
+                        String pkg = data.readString();
+                        no = CARLINK_PKG.equals(pkg) && android.os.SystemClock.elapsedRealtime() > allowUntil;
+                    } catch (Throwable t) {
+                        no = false;
+                    }
+                }
+                if (no) {
+                    lastStay = System.currentTimeMillis();
+                    Log.i(TAG, "Car Link wanted to come to the front by itself: kept where it is");
+                }
                 reply.writeNoException();
-                reply.writeInt(1);
+                reply.writeInt(no ? 0 : 1);
                 return true;
+            }
             case T_RESUMING: {          // boolean activityResuming(String pkg)
                 data.enforceInterface(DESCRIPTOR);
                 String below = data.readString();

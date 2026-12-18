@@ -125,6 +125,7 @@ public final class CarPlayRecovery {
         }
         pause(1500);
         try {
+            BackVeto.allow();   // a launch asked for by us or the driver
             Intent i = ctx.getPackageManager().getLaunchIntentForPackage(CARLINK);
             if (i != null) ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Throwable t) {
@@ -245,6 +246,7 @@ public final class CarPlayRecovery {
         line(log, "force-stop: " + sh(8, "am", "force-stop", CARLINK));
         pause(1500);
         try {
+            BackVeto.allow();   // a launch asked for by us or the driver
             Intent i = ctx.getPackageManager().getLaunchIntentForPackage(CARLINK);
             if (i == null) {
                 line(log, "launch: Car Link is not installed");

@@ -57,12 +57,12 @@ public class EqActivity extends Activity {
         presetPills = new TextView[Equalizer.PRESET_NAMES.length];
         for (int i = 0; i < presetPills.length; i++) {
             final int which = i;
-            TextView t = Ui.text(this, Equalizer.PRESET_NAMES[i], 17, Ui.TEXT, true);
+            TextView t = Ui.text(this, Equalizer.PRESET_NAMES[i], 15, Ui.TEXT, true);
             t.setGravity(Gravity.CENTER);
             t.setMinHeight(Ui.dp(this, 56));
             t.setOnClickListener(v -> choose(which));
             LinearLayout.LayoutParams lp = Ui.weight(1);
-            if (i > 0) lp.leftMargin = Ui.dp(this, 10);
+            if (i > 0) lp.leftMargin = Ui.dp(this, 6);
             pr.addView(t, lp);
             presetPills[i] = t;
         }
@@ -70,6 +70,7 @@ public class EqActivity extends Activity {
 
         LinearLayout body = Ui.row(this);
         LinearLayout left = Ui.card(this);
+        left.addView(Ui.text(this, "Your own trim, on top of the preset. A preset sets these back to 0.", 14, Ui.MUTED, false));
         bassT = Ui.text(this, "", 17, Ui.TEXT, false);
         midT = Ui.text(this, "", 17, Ui.TEXT, false);
         trebleT = Ui.text(this, "", 17, Ui.TEXT, false);

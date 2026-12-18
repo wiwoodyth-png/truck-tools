@@ -89,6 +89,7 @@ public class AutoBrightnessService extends Service {
         CarPlayWatchdog.start(this);   // fixes CarPlay by itself; never restarts the unit (off switch in the app)
         EdgeStrip.start(this);   // swipe down from the top edge opens our controls (off switch in the app)
         BackGuard.start(this);   // Back on CarPlay goes Home (off switch in the app)
+        WheelKeys.start(this);   // own wheel button reader, only when switched on (Settings)
         CarPlayConnect.start(this);   // our own "connecting" screen over Car Link's waiting screen
         toolkit = new Toolkit(this);
         toolkit.setConnectionListener(new Toolkit.ConnectionListener() {

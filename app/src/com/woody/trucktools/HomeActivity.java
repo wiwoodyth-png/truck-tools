@@ -98,6 +98,7 @@ public class HomeActivity extends Activity {
         new Thread(() -> HomeSetup.claim(app, false), "home-claim").start();
         WhatsNew.maybeShow(this);
         if (right != null) fillTiles();   // an app may have been installed or removed meanwhile
+        showSound();
         watching = true;
         ui.removeCallbacks(carplayWatch);
         carplayWatch.run();
@@ -202,6 +203,27 @@ public class HomeActivity extends Activity {
         speed = Ui.text(this, "— mph", 44, Ui.ACCENT, true);
         speed.setPadding(0, Ui.dp(this, 28), 0, 0);
         left.addView(speed);
+        // Four sound buttons in the free space under the speed (Woody, 18 Dec 2026).
+        LinearLayout sound = Ui.column(this);
+        sound.setPadding(0, Ui.dp(this, 22), 0, 0);
+        soundPills = new TextView[Equalizer.MODE_NAMES.length];
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = Ui.row(this);
+            for (int k = 0; k < 2; k++) {
+                final int which = r * 2 + k;
+                TextView b = Ui.text(this, Equalizer.MODE_NAMES[which], 16, Ui.TEXT, true);
+                b.setGravity(Gravity.CENTER);
+                b.setMinHeight(Ui.dp(this, 50));
+                b.setOnClickListener(v -> pickSound(which));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(k == 0 ? 0 : Ui.dp(this, 8), 0, 0, Ui.dp(this, 8));
+                row.addView(b, lp);
+                soundPills[which] = b;
+            }
+            sound.addView(row);
+        }
+        left.addView(sound);
+        showSound();
         View spacer = new View(this);
         left.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
         status = Ui.text(this, "", 15, Ui.MUTED, false);
@@ -398,6 +420,36 @@ public class HomeActivity extends Activity {
                 .show();
     }
 
+    private TextView[] soundPills;
+
+    private void showSound() {
+        if (soundPills == null) return;
+        int on = -1;
+        try { on = Equalizer.mode(this); } catch (Throwable ignored) { }
+        for (int i = 0; i < soundPills.length; i++) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(i == on ? Ui.ACCENT : Ui.CARD);
+            bg.setCornerRadius(Ui.dp(this, 16));
+            soundPills[i].setBackground(bg);
+            soundPills[i].setTextColor(i == on ? 0xFF000000 : Ui.TEXT);
+        }
+    }
+
+    private void pickSound(final int which) {
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String problem;
+            try { problem = Equalizer.setMode(app, which); } catch (Throwable t) { problem = "Could not change the sound."; }
+            final String say = problem;
+            ui.post(() -> {
+                showSound();
+                toast(say != null ? say : which == Equalizer.MODE_PODCAST
+                        ? "Podcast: voice in step with the picture, equalizer off"
+                        : Equalizer.MODE_NAMES[which] + " sound on");
+            });
+        }, "sound-mode").start();
+    }
+
     private View small(String text, Runnable r) {
         TextView b = Ui.text(this, text, 16, Ui.TEXT, false);
         GradientDrawable bg = new GradientDrawable();
@@ -435,6 +487,7 @@ public class HomeActivity extends Activity {
     }
 
     private void launch(String pkg) {
+        BackVeto.allow();   // a launch asked for by us or the driver
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }

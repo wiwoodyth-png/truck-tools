@@ -224,6 +224,7 @@ public class ControlCenterActivity extends Activity {
 
     private void launch(String pkg) {
         try {
+            BackVeto.allow();   // a launch asked for by us or the driver
             Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
             if (i != null) { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); }
         } catch (Exception ignored) {

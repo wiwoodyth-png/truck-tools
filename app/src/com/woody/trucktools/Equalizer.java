@@ -36,14 +36,56 @@ final class Equalizer {
     /** What the truck had on 16 Dec 2026, used only if nothing was saved before a first change. */
     static final float[] SELLER = {-6, -5, -3, -1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, -2};
 
-    static final String[] PRESET_NAMES = {"Flat", "Rock", "Talk", "Bass boost", "Seller's setting"};
+    static final String[] PRESET_NAMES = {"Flat", "Rock", "Talk", "Bass boost", "Seller's", "Rap", "EDM", "Country"};
+    /** The entry that stands for what the truck had before our first change. */
+    static final int ORIGINAL = 4;
     private static final float[][] PRESETS = {
             {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
             {4, 4, 3, 2, 0, -1, -2, -1, 0, 1, 2, 3, 4, 4, 3},
             {-4, -4, -3, -2, 0, 1, 2, 3, 3, 3, 2, 1, 0, -1, -2},
             {6, 6, 5, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
             null,   // the saved original
+            {7, 7, 6, 4, 2, 0, -1, -1, 0, 1, 2, 2, 3, 3, 2},      // Rap: heavy low end, clear voice
+            {6, 6, 5, 3, 1, 0, -1, -2, -1, 0, 2, 3, 4, 5, 4},     // EDM: deep bass, bright top
+            {2, 2, 2, 1, 0, 0, 1, 2, 3, 3, 3, 2, 2, 2, 1},        // Country / folk: voice and strings
     };
+
+    // ---- the four sound buttons on the home screen (18 Dec 2026) -------------------------------
+
+    static final String[] MODE_NAMES = {"Rap", "EDM", "Country / Folk", "Podcast"};
+    private static final int[] MODE_PRESET = {5, 6, 7};
+    static final int MODE_PODCAST = 3;
+
+    /** Which home screen sound button is in force, or -1 when the sound was set some other way. */
+    static int mode(Context c) {
+        if (!processingOn()) return MODE_PODCAST;
+        if (bass(c) != 0 || mid(c) != 0 || treble(c) != 0) return -1;
+        int p = preset(c);
+        for (int i = 0; i < MODE_PRESET.length; i++) if (MODE_PRESET[i] == p) return i;
+        return -1;
+    }
+
+    /**
+     * One tap on a home screen sound button. Podcast is lip sync mode (the sound effect off, so
+     * speech sits closer to the picture). The three music buttons switch the effect back on and
+     * apply their curve, with one re-apply. Returns null when it worked, else a short reason.
+     */
+    static String setMode(Context c, int which) {
+        if (which == MODE_PODCAST) return processingOn() ? setProcessing(c, false) : null;
+        if (which < 0 || which >= MODE_PRESET.length) return "Unknown sound button.";
+        try {
+            if (!processingOn()) {
+                SharedPreferences p = prefs(c);
+                if (!p.contains("origProcessing")) {
+                    p.edit().putString("origProcessing", getProp(PROP_PROCESSING)).commit();
+                }
+                if (!setProp(PROP_PROCESSING, "true")) return "This build may not change the sound setting.";
+            }
+        } catch (Throwable t) {
+            return "Could not change the sound setting.";
+        }
+        return set(c, MODE_PRESET[which], 0, 0, 0);
+    }
     // How much each slider moves each band, low bands first.
     private static final float[] W_BASS = {1f, 1f, 0.9f, 0.7f, 0.4f, 0.15f, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     private static final float[] W_MID = {0, 0, 0, 0.1f, 0.3f, 0.6f, 0.9f, 1f, 0.9f, 0.6f, 0.3f, 0.1f, 0, 0, 0};
@@ -58,7 +100,7 @@ final class Equalizer {
 
     // ---- the picture Woody set ---------------------------------------------------------------
 
-    static int preset(Context c) { return prefs(c).getInt("preset", PRESETS.length - 1); }
+    static int preset(Context c) { return prefs(c).getInt("preset", ORIGINAL); }
     static int bass(Context c) { return prefs(c).getInt("bass", 0); }
     static int mid(Context c) { return prefs(c).getInt("mid", 0); }
     static int treble(Context c) { return prefs(c).getInt("treble", 0); }
@@ -137,7 +179,7 @@ final class Equalizer {
     static String reset(Context c) {
         saveOriginalOnce(c);
         SharedPreferences p = prefs(c);
-        p.edit().putInt("preset", PRESETS.length - 1).putInt("bass", 0).putInt("mid", 0)
+        p.edit().putInt("preset", ORIGINAL).putInt("bass", 0).putInt("mid", 0)
                 .putInt("treble", 0).apply();
         return write(c, format(original(c)));
     }
@@ -196,6 +238,8 @@ final class Equalizer {
      * speakers; the mute is meant to cover it. The unmute always runs, and nothing is touched when
      * the stream was already muted. Not yet heard on the truck.
      */
+    static final int MUTE_MS = 300;   // 500 until 0.14.0; Woody heard no scratch but a long pause
+
     private static Object applyQuietly(Context c) {
         boolean dipped = false;
         android.media.AudioManager am = null;
@@ -219,7 +263,7 @@ final class Equalizer {
                     } catch (Throwable t) {
                         Log.w(TAG, "unmute failed: " + t);
                     }
-                }, 500);
+                }, MUTE_MS);
             }
         }
     }

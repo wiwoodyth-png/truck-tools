@@ -188,7 +188,9 @@ public class MainActivity extends Activity {
         r.addView(Ui.button(this, "Guided button test",
                 v -> startActivity(new Intent(this, WizardActivity.class))), Ui.gapRight(this));
         r.addView(Ui.button(this, "Live readings",
-                v -> startActivity(new Intent(this, DiagActivity.class))));
+                v -> startActivity(new Intent(this, DiagActivity.class))), Ui.gapRight(this));
+        r.addView(Ui.button(this, "Wheel wiring check",
+                v -> startActivity(new Intent(this, WiringActivity.class))));
         swc.addView(r);
         root.addView(swc);
 

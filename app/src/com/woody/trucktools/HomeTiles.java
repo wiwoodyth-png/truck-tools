@@ -136,6 +136,7 @@ final class HomeTiles {
             // The Radio tile opens the seller's radio: on the truck (17 Dec 2026) our own screen did
             // not drive the tuner. Ours stays reachable from Settings until a truck test passes.
             if (entry.startsWith("app:")) {
+                BackVeto.allow();   // a launch asked for by us or the driver
                 Intent i = a.getPackageManager().getLaunchIntentForPackage(entry.substring(4));
                 if (i != null) a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 else say(a, "That app is not installed");

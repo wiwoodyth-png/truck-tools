@@ -14,13 +14,21 @@ final class WhatsNew {
     private WhatsNew() {}
 
     private static final String TEXT =
-            "New in 0.14.0\n"
+            "New in 0.15.0, from the morning in the truck\n"
+            + "\u2022 Four sound buttons on the home screen under the speed: Rap, EDM, Country / Folk and Podcast. Podcast is lip sync mode (voice in step with the picture, no equalizer). The one in use is lit.\n"
+            + "\u2022 Steering wheel with the headlights on: our own button reader. Switch it on in Settings, Steering wheel buttons. It reads the wheel itself and presses Volume, Next and Previous for you, lights on or off. Switch it off and the unit's own learned buttons are back.\n"
+            + "\u2022 Learn the four buttons (same menu): files Next and Previous in the right place. Do not use the seller's learning screen for Next and Previous.\n"
+            + "\u2022 Back on CarPlay now uses the method that passed on the truck: Back goes Home, CarPlay stays connected, the picture returns in about a second. It arms 6 seconds after CarPlay comes on screen.\n"
+            + "\u2022 Talk to text and Siri no longer pull you into CarPlay from another screen. Tap the CarPlay tile to go there. Not yet tried on the truck. Off switch: Settings, CarPlay helpers.\n"
+            + "\u2022 Equalizer: shorter pause on a preset change, three new presets, and the sliders are labelled as your own trim on top of the preset.\n"
+            + "\u2022 Wheel wiring check is also on the Bubbie Truck screen.\n\n"
+            + "New in 0.14.0\n"
             + "\u2022 Wheel wiring check (Settings, Steering wheel buttons): the six raw button inputs live, with the lights state and a plain verdict. For the day the dash is open.\n"
             + "\u2022 The unit checks in once when the truck is switched off, so a parked truck reports over Wi-Fi without waiting for the next start.\n\n"
             + "New in 0.13.0, from the evening in the truck\n"
             + "\u2022 Lip sync switch: one tap on the home screen (LS tile) and in the top swipe panel. Lip sync mode brings sound and picture closer together but has no equalizer. Tap again for the equalizer.\n"
             + "\u2022 The Radio tile opens the seller's radio again. Ours did not drive the tuner; it is being fixed and waits in Settings.\n"
-            + "\u2022 Back on CarPlay is ON again, built a new way: Android itself is told not to close CarPlay's screen, so nothing sits in front of the picture any more (that is what made it black). Back should take you Home with CarPlay still connected. Not yet tried on the truck. If anything is odd: Settings, CarPlay helpers, Back keeps CarPlay alive, off. The Clear all button on the recent apps screen still ends CarPlay.\n"
+            + "\u2022 Back on CarPlay: see 0.15.0 above. The Clear all button on the recent apps screen still ends CarPlay.\n"
             + "\u2022 Top swipe: an easier pull, and the seller's gray panel no longer comes down with ours.\n"
             + "\u2022 Changing an equalizer preset mutes the sound for half a second to hide the scratch.\n\n"
             + "CarPlay\n"
