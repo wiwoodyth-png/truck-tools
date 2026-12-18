@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 19,
-    "versionName": "0.11.0",
-    "apk": "apk/trucktools-19.apk",
-    "sha256": "fd56996960f758bb4e6f8be79717979e87ce06899c9f38e4d6cc46c3739e7961",
-    "notes": "Everything since 0.6.2 in one update, plus full remote help: a Remote session button on this screen lets Claude read, pull and write files and run checks on the unit nearly live while you sit in the truck. A message on screen tells you when Claude is done.",
-    "apkAlt": "apk/trucktools-19-b.apk",
-    "sha256Alt": "4b429ec6e83671bf0bd63835ee10a1f4c0a570019916de74fb8d4611a133e745"
+    "versionCode": 21,
+    "versionName": "0.12.0",
+    "apk": "apk/trucktools-21.apk",
+    "sha256": "296c1ed9075c8d044d3eb5ba1e4d3cbda1c59e61ca1f265d78363d881f5ce7dc",
+    "notes": "Everything since 0.6.2 in one update, including the Remote session for live help from Claude. New here: Files and Truck status pages in Settings, and the CarPlay tile shows whether it is connected.",
+    "apkAlt": "apk/trucktools-21-b.apk",
+    "sha256Alt": "1299336bf2ccd48634ae543620d7b3421915eafa4d604e9bc2a352a05a16d809"
   },
   "commands": [],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
