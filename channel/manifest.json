@@ -247,6 +247,14 @@
         "seconds": 40,
         "cmd": "date; getprop sys.carlink.type; logcat -d -t 30000 | grep -E 'HDL.*(linkStop|End Projection|Start Projection)|ActivityManager: START.*(camera|carlink|HomeActivity)|woody.*(Trip|trip)|TripLog|Gps|GPS fix' | cut -c1-190 | tail -45; ls -la /data/data/com.woody.trucktools/files/ | head -40; dumpsys location | grep -iE 'last location|gps.*fix|satell' | head -6"
       }
+    },
+    {
+      "id": "k1-can",
+      "op": "shell",
+      "args": {
+        "seconds": 60,
+        "cmd": "date; cat /data/data/com.syu.ms/shared_prefs/customer_0.xml | head -30; sleep 25; logcat -d -t 6000 | grep -v ' Gps ' | grep -iE 'canbus|CanBus|cartype|carId|keycode|onKey|steer' | cut -c1-200 | tail -50; ps -A | grep -E 'canbus'"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
