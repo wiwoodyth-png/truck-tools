@@ -93,6 +93,21 @@
       "args": {
         "seconds": 120
       }
+    },
+    {
+      "id": "ac1-steer",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "ls -l /data/data/com.syu.ms/shared_prefs/Steer.xml; cat /data/data/com.syu.ms/shared_prefs/Steer.xml; echo ---; logcat -d | grep -v ' Gps ' | grep -E ' 11:(2[89]|3[0-2]):' | grep -iE 'steer|swc|learn|adc' | tail -60 | cut -c1-230"
+      }
+    },
+    {
+      "id": "ac2-table",
+      "op": "swc_table",
+      "args": {
+        "seconds": 4
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
