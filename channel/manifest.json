@@ -33,6 +33,14 @@
         "seconds": 40,
         "cmd": "date; getprop sys.carlink.type; dumpsys activity activities | grep -E 'mResumedActivity|mFocusedActivity'; dumpsys window windows | grep -E 'mCurrentFocus|Bubbie'; logcat -d | grep -v ' Gps ' | grep -E ' 11:1[2-4]:' | grep -E 'TruckTools.Back|Not finishing|ActivityManager: START|HDL.*(onBackPressed|onDestroy|linkStop|Projection|surface|Format Changed|onResume|onPause|Focus|finish|mediaCodec start)' | cut -c1-165 | tail -90"
       }
+    },
+    {
+      "id": "aa4-mode2",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "settings put global trucktools_back_guard 2; settings get global trucktools_back_guard; logcat -d | grep -E ' 11:13:(59|28|52)' | grep 'ActivityManager: START' | cut -c60-330"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
