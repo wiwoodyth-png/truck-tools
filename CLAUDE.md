@@ -95,6 +95,13 @@ the Updates screen; for 60 minutes the unit checks every 20 seconds and reads th
 api.github.com, which has no cache, so a republish arrives in seconds. First batch for the first
 session: `commands/2026-12-17-live-session.json`. Woody's rule for remote work (17 Dec 2026): full
 access, but nothing that can brick it: no reflash, no partition writes, leave the updater alone.
+From 0.13.0 (send only after `online-v23` or later): `swc_record` (args.seconds up to 120: the six
+raw wheel inputs every 100 ms with the lights state; uses detect mode, so the wheel buttons do
+nothing while it runs; learns and saves nothing). `swc_table` only reads the saved table.
+Rules learned in the live session of 17 Dec 2026: never start a screen or send a key remotely
+while Woody is in CarPlay without telling him first; the unit has no `awk`; its logcat is flooded
+by ` Gps ` lines (filter them out); a large `pull` blocks every later command until it is done;
+on the neighbor's Wi-Fi (where the truck parks) keep traffic small.
 `--commands` run on every version; `--more-commands` only on 0.3.0+, so a manifest that upgrades
 an older build can carry commands for the new one. Commands run BEFORE an install in the same
 check, so commands that need a new version must go in `--more-commands` or a later republish.
@@ -197,3 +204,25 @@ app records them in every report so the first drives confirm or correct them):
   Bubbie Truck, Rescue and stock apps cannot be replaced from a stick), and deletes only below
   those roots after a second question. `StatusActivity` is read-only. Not seen on the truck: how a
   stick is named under `/storage`, and whether the system user may delete on it.
+- Seen on the truck 17 Dec 2026 (0.12.0, live session):
+  - `BackGuard`'s focus window did turn Back into Home with CarPlay alive, but Car Link's picture
+    stayed black on every return (focus taken 20 ms after resume). The truck has
+    `trucktools_back_guard` 0 since then. Car Link logs its life under tag `HDL`
+    (`onBackPressed`, `onDestroy`, `linkStop`, `Start Projection`).
+  - Siri or dictation on the iPhone makes Car Link bring itself to the front (CarPlay notify 108).
+    The seller's recents clear-all also ends CarPlay.
+  - Radio: the seller's radio works; ours did not tune. Real codes (from `com.syu.ms`): band values
+    FM1..3 = 65536..65538, AM1..2 = 0, 1; tune is radio cmd 13 `[1, freq]`; the tuner opens only
+    while the app id is radio (main update 0 = 1); with `sys.fyt.radio_type` 4 commands may be
+    relayed to `com.syu.radio`'s service, where area is ignored. Area 3 gives 9 kHz AM steps.
+  - Lip sync: `persist.fyt.ASPEnable` false clearly shortens the sound delay and switches the
+    equalizer and bass off. Changing a preset made a short scratch (0.13.0 mutes around it).
+  - Steering: factory settings (password 3368) had no CAN box set; the menu lists Tundra only under
+    TD (2010/2014) and HIWORLD (2014+); neither produced data, setting is back on NULL
+    (`realCanbusId = 0` in logcat tag `hzq`). The key inputs go noisy with the lights on:
+    wiring (wheel ground), see the research file section 5. Menu data:
+    `content query --uri content://com.syu.protocolProvider/protocol_carbox_listall`.
+  - GPS gives a fix every second; the trip log uploads. The unit sleeps at ignition off (uptime
+    ran through the night) and sends nothing while asleep. It joins the neighbor's Wi-Fi where
+    the truck is parked. MCU: `2024.04.30 NOR_812L_F2L_CMS32P32F32 Ver 3.0(FYT)`.
+  - `build.sh` used to go on after a javac error; it now exits 4.
