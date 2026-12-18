@@ -263,6 +263,14 @@
         "seconds": 90,
         "cmd": "date; sleep 45; date; logcat -d -t 12000 | grep -v ' Gps ' | grep -iE 'canbusid|U_CANBUS_ID|keycode|KeyEvent|onKey|dispatchKey|steer|Vol|mcukey|key =' | grep -v 'qualified user' | awk '!seen[substr($0,32)]++' | cut -c1-200 | tail -60; logcat -d -t 3000 | grep ' canbus ' | awk '{print $NF}' | sort | uniq -c | sort -rn | head -15"
       }
+    },
+    {
+      "id": "k3-can",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; logcat -d -t 15000 | grep -E 'canbusid =|realCanbusId|U_CANBUS_ID' | cut -c1-160 | sort -u -k7 | tail -12; echo == canbus tags; logcat -d -t 4000 | grep -E ' canbus |hzq|gandy' | cut -c34-140 | sort | uniq -c | sort -rn | head -20; echo == keys; logcat -d -t 15000 | grep -v ' Gps ' | grep -iE 'keycode|KeyEvent|mcukey|handleKey|onKey\\(' | grep -v 'qualified' | cut -c1-180 | tail -15; cat /data/data/com.syu.ms/shared_prefs/customer_0.xml | grep -c int; grep -rl 7471398 /data/data/com.syu.ms/shared_prefs/ 2>/dev/null; grep -rlE '11862469|11796933' /data/data/com.syu.ms/shared_prefs/ 2>/dev/null"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
