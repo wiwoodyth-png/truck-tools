@@ -84,6 +84,17 @@ com.google.android.* and system-image apps, so they cannot touch the updater. Si
 build; plan B shows Android's prompt. Send them in a republish AFTER the truck reports
 `online-v6` (an older build marks them run and answers "unknown op"). Ready file:
 `commands/apps-after-060.json` (Aurora Store plus a DRM and storage check).
+From 0.11.0 (send only after the truck reports `online-v19` or later): `pull` (args.path file or
+folder, args.maxMb default 40 up to 300, args.match: zipped and uploaded to the reports repo as
+`<id>-pull.zip.001`, `.002` ... in 3 MB parts; `cat` them in order to get the zip; the text report
+lists files, skips and the zip's sha256), `push` (args.path plus args.b64, or args.url with
+args.sha256; an existing file is first copied to `<path>.bak-bubbie`), `session` (args.minutes:
+lengthens a running Remote session, 0 ends it; cannot start one) and `say` (args.text: shown on
+the unit's screen, use it to tell Woody you are done). Remote session: Woody taps the button on
+the Updates screen; for 60 minutes the unit checks every 20 seconds and reads the manifest through
+api.github.com, which has no cache, so a republish arrives in seconds. First batch for the first
+session: `commands/2026-12-17-live-session.json`. Woody's rule for remote work (17 Dec 2026): full
+access, but nothing that can brick it: no reflash, no partition writes, leave the updater alone.
 `--commands` run on every version; `--more-commands` only on 0.3.0+, so a manifest that upgrades
 an older build can carry commands for the new one. Commands run BEFORE an install in the same
 check, so commands that need a new version must go in `--more-commands` or a later republish.
@@ -94,7 +105,7 @@ minutes later.
 
 A newer version downloads and verifies by itself, then waits on the Updates screen (and a
 notification) for Woody to tap Install now. While it waits, Truck Tools sets the global setting
-`trucktools_rescue_stuck_min` to 10080 so Rescue does not install it behind his back, and back to
+`trucktools_rescue_stuck_min` to 43200 (30 days; 10080 before 0.9.0) so Rescue does not install it behind his back, and back to
 180 afterwards. `publish.py --force` sets a signed `force` flag that installs without asking:
 emergencies only (a broken prompt must never trap a fix). Plan B always asks (Android's prompt).
 The truck picks commands up within about 30 minutes, or straight away when the app is opened.
