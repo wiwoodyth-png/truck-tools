@@ -258,3 +258,33 @@ app records them in every report so the first drives confirm or correct them):
     service as radio update 28 `[cmd, arg]`. The truck's log shows ms binding that service, so the
     relay is likely: there area is ignored, band (cmd 11) accepts -3 FM, -2 AM, -1 toggle, tune
     must be cmd 13 `[1, freq]`, and the frequency update stays 0 until the seller service reports.
+- Seen on the truck 18 Dec 2026 (0.14.0, live session, late morning):
+  - Play Protect blocked the first install ("scan" chosen, Google sign-in failed):
+    `INSTALL_FAILED_VERIFICATION_FAILURE`. "Don't send" let it through. `package_verifier_enable`
+    is 1 on the unit; switching it off needs Woody's yes.
+  - Back guard method 1 (activity controller veto of finish) keeps the link but leaves Car Link's
+    picture black until Car Link is closed from recents and the iPhone replugged: its own
+    onBackPressed has already run. Method 2 (focus window after 6 s) passed twice; picture back
+    about 0.9 s after the tile tap. Default is 2 from 0.15.0; a unit on 1 is moved once.
+  - Car Link starts its own screen (START from uid 10002) on Siri or talk to text. From 0.15.0 the
+    controller answers no to a start of `com.syu.carlink` while CarPlay has been connected for
+    10 s and Car Link is not in front, unless one of our screens launched it in the last 5 s
+    (`BackVeto.allow()`). Off: global `trucktools_carplay_stay` 0. Not yet tried on the truck.
+  - Steering wheel, solved for lights off: all four buttons give clean, distinct levels on inputs
+    0/2/4 (rest 195/234/253; vol up 14/33/127; vol down 31/73/190; next 5/7/13; previous 7/15/66),
+    same with the lights on. The seller's learning screen files Next/Previous in entries 11/12
+    (fast forward/rewind), which CarPlay ignores. Learned remotely into 6 and 5 (cmd 2 [1], hold,
+    cmd 1 [entry], cmd 4, cmd 2 [0]); table is 3, 4, 5, 6 = 0. A learn with the lights ON broke
+    all four (values 1/3/1/1) and was redone lights off. With the lights on the chip matches
+    nothing (inputs 1/3/5 fill with noise). The chip sends inputs only in detect mode.
+    Mode, Answer, Hang up and Voice do not reach the unit. The unit's ILL flag never changes.
+  - Main cmd 133 takes Android key codes and works from the toolkit: 24 volume up, 25 volume
+    down, 87 next, 88 previous (log tags `main`, `Mcu`, `AA`). The core service drops a repeat of
+    the same volume key inside 150 ms and any other key inside 500 ms.
+  - `WheelKeys` (0.15.0, on by default, off: global `trucktools_wheel_reader` 0) keeps detect mode
+    on, classifies inputs 0/2/4 and sends cmd 133. Not yet tried on the truck. Emulator: fakems
+    hook `am broadcast -a com.syu.ms.FAKE_WHEEL --ei button 0..3 --ei ms 1500`.
+  - The top swipe still brings the seller's gray panel although `mDisabled1=0x10000` is set: it is
+    not Android's shade. Window not identified yet (needs a `dumpsys window` while it is open).
+  - Equalizer: no scratch any more, but about 2 s without music on a change (mute now 300 ms; the
+    rest is the effect itself). A Remote session ended before its hour was up (cause unknown).

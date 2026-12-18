@@ -234,7 +234,7 @@ public class SettingsActivity extends Activity {
         items.add("Live readings");
         items.add("Wheel wiring check");
         items.add(WheelKeys.on(this) ? "Our own button reader: ON (tap to switch off)"
-                : "Our own button reader: OFF (tap to switch on; works with headlights on)");
+                : "Our own button reader: OFF (tap to switch on; it also works with headlights on)");
         items.add("Learn the four buttons (headlights off)");
         if (seller) items.add("The seller's learning screen (not for Next and Previous)");
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)

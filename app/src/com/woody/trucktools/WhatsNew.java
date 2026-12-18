@@ -16,7 +16,7 @@ final class WhatsNew {
     private static final String TEXT =
             "New in 0.15.0, from the morning in the truck\n"
             + "\u2022 Four sound buttons on the home screen under the speed: Rap, EDM, Country / Folk and Podcast. Podcast is lip sync mode (voice in step with the picture, no equalizer). The one in use is lit.\n"
-            + "\u2022 Steering wheel with the headlights on: our own button reader. Switch it on in Settings, Steering wheel buttons. It reads the wheel itself and presses Volume, Next and Previous for you, lights on or off. Switch it off and the unit's own learned buttons are back.\n"
+            + "\u2022 Steering wheel with the headlights on: our own button reader, switched on for you. It reads the wheel itself and presses Volume, Next and Previous, lights on or off. Nothing to set up. If it ever misbehaves: Settings, Steering wheel buttons, switch it off, and the unit's own learned buttons (lights off only) are back.\n"
             + "\u2022 Learn the four buttons (same menu): files Next and Previous in the right place. Do not use the seller's learning screen for Next and Previous.\n"
             + "\u2022 Back on CarPlay now uses the method that passed on the truck: Back goes Home, CarPlay stays connected, the picture returns in about a second. It arms 6 seconds after CarPlay comes on screen.\n"
             + "\u2022 Talk to text and Siri no longer pull you into CarPlay from another screen. Tap the CarPlay tile to go there. Not yet tried on the truck. Off switch: Settings, CarPlay helpers.\n"

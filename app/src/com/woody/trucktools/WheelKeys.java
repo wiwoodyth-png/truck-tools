@@ -23,7 +23,10 @@ import android.util.Log;
  * 87 next, 88 previous; sent from here on the truck on 18 Dec 2026). The learned table is not
  * read or written. Switched off, it puts the chip back (cmd 2 [0]) and the learned table rules.
  *
- * Switch: global setting trucktools_wheel_reader (1 on, default 0). Levels measured on the
+ * On by default (Woody, 18 Dec 2026: the four buttons should work lights on or off with no
+ * setup). If the chip sends no inputs although asked five times in a row, the reader lets go
+ * (cmd 2 [0]) so the unit's own learned buttons work, and tries again a minute later.
+ * Switch: global setting trucktools_wheel_reader (1 on, 0 off). Levels measured on the
  * truck; trucktools_wheel_levels may hold other ones as "up0,up2,up4;down...;next...;prev...".
  */
 final class WheelKeys {
@@ -45,7 +48,8 @@ final class WheelKeys {
     private static final int[] v = {-1, -1, -1, -1, -1, -1};
     private static long lastFrame;
     private static int candidate = NONE, candidateCount, held = NONE;
-    private static long heldSince, lastSent;
+    private static long heldSince, lastSent, restUntil;
+    private static int asks;
     /** True while a learning screen of ours runs: keep reading, press nothing. */
     static volatile boolean paused;
     static volatile int presses;
@@ -55,7 +59,7 @@ final class WheelKeys {
     }
 
     static boolean on(Context c) {
-        return Settings.Global.getInt(c.getContentResolver(), SWITCH, 0) == 1;
+        return Settings.Global.getInt(c.getContentResolver(), SWITCH, 1) == 1;
     }
 
     static void set(Context c, boolean on) {
@@ -127,11 +131,23 @@ final class WheelKeys {
                     }
                 }
                 long now = SystemClock.elapsedRealtime();
-                if (want && tk != null && tk.isConnected() && now - lastFrame > 2000) {
+                if (want && tk != null && tk.isConnected() && now - lastFrame > 2000 && now >= restUntil) {
                     // Nothing coming: the chip is not in input mode (start, or a learning screen
-                    // switched it off when it closed). Ask again.
-                    tk.cmd(Toolkit.MODULE_STEER, Fyt.STEER_C_DETECT, 1);
-                    detectOurs = true;
+                    // switched it off when it closed). Ask again; after five asks in a row with
+                    // no answer, hand the buttons back to the chip's own table for a minute.
+                    if (++asks > 5) {
+                        asks = 0;
+                        restUntil = now + 60_000;
+                        tk.cmd(Toolkit.MODULE_STEER, Fyt.STEER_C_DETECT, 0);
+                        detectOurs = false;
+                        held = candidate = NONE;
+                        Log.w(TAG, "no inputs from the chip: its own table rules for a minute");
+                    } else {
+                        tk.cmd(Toolkit.MODULE_STEER, Fyt.STEER_C_DETECT, 1);
+                        detectOurs = true;
+                    }
+                } else if (now - lastFrame <= 2000) {
+                    asks = 0;
                 }
                 if (!want && tk != null) {
                     if (detectOurs && !asleep()) tk.cmd(Toolkit.MODULE_STEER, Fyt.STEER_C_DETECT, 0);

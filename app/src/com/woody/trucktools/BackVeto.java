@@ -107,7 +107,7 @@ final class BackVeto extends Binder implements IInterface {
             if (set(v)) {
                 registered = v;
                 lastSet = System.currentTimeMillis();
-                Log.i(TAG, "controller registered: Back will not finish Car Link while CarPlay is connected");
+                Log.i(TAG, "controller registered");
             } else {
                 refused = true;
             }

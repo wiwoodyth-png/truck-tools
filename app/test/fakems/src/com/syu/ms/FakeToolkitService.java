@@ -100,7 +100,12 @@ public class FakeToolkitService extends Service {
         if (c == 12) { rArea = a; broadcast(1, 2, rArea); rSet(rBand >= 65536 ? (a == 0 ? 8810 : 8750) : (a == 0 ? 530 : 522)); }
     }
 
+    /** Test hook: am broadcast -a com.syu.ms.FAKE_WHEEL --ei button 0..3 --ei ms 1500 holds a wheel button (truck levels). */
+    volatile int wheel = -1;
+    static final int[][] WHEEL = {{14, 33, 127}, {31, 73, 190}, {5, 7, 13}, {7, 15, 66}};
+
     void onCmd(int m, int c, int[] ints) {
+        if (m == 0 && c == 133) Log.i(T, "KEY cmd 133 " + java.util.Arrays.toString(ints));
         if (m == 1) radioCmd(c, ints);
         if (m == 0 && c == 10 && ints != null && ints.length > 0) { level = ints[0]; broadcast(0, 31, level); }
         if (m == 10 && c == 2 && ints != null && ints.length > 0) { detect = ints[0] == 1; if (detect && !streaming) h.post(stream); }
@@ -149,6 +154,8 @@ public class FakeToolkitService extends Service {
             int v = idle[ch];
             if (ch == 0 && (tickN / 5) % 2 == 1) v = lamp == 1 ? 12 : 3; // a button press, shifted by lights
             if (ch == 2 && lamp == 1) v = 228 + (tickN % 3) * 5;          // noisy with the lights on
+            if (wheel >= 0 && ch % 2 == 0) v = WHEEL[wheel][ch / 2] + (tickN % 2);
+            if (wheel >= 0 && ch % 2 == 1 && lamp == 1) v = 255;
             adc[ch] = v;
             broadcast(10, 3, ch, v);
         }
@@ -184,6 +191,13 @@ public class FakeToolkitService extends Service {
         registerReceiver(fakeUpdate, new android.content.IntentFilter("com.syu.ms.FAKE_UPDATE"));
         h.postDelayed(lampToggle, 8000);
         registerReceiver(fakeKey, new android.content.IntentFilter("com.syu.ms.FAKE_KEY"));
+        registerReceiver(new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, Intent i) {
+                wheel = i.getIntExtra("button", -1);
+                Log.i(T, "fake wheel button held: " + wheel);
+                h.postDelayed(new Runnable() { public void run() { wheel = -1; } }, i.getIntExtra("ms", 1500));
+            }
+        }, new android.content.IntentFilter("com.syu.ms.FAKE_WHEEL"));
     }
     @Override public IBinder onBind(Intent i) { Log.i(T, "bind " + i.getAction()); return toolkit; }
 }
