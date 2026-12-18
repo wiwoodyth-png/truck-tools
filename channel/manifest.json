@@ -191,6 +191,14 @@
         "seconds": 20,
         "cmd": "date; getprop sys.carlink.type; getprop sys.usb.config; for d in /sys/bus/usb/devices/*; do [ -f $d/idVendor ] && echo $(cat $d/idVendor):$(cat $d/idProduct) $(cat $d/product 2>/dev/null); done; dumpsys activity activities | grep ResumedActivity; logcat -d -t 4000 | grep -E 'HDL.*(linkstate|cmdid: 10[0-6])|CarPlayConnect|usb.*(disconnect|new)' | tail -25"
       }
+    },
+    {
+      "id": "d2-drop",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; getprop sys.carlink.type; for d in /sys/bus/usb/devices/*; do [ -f $d/idVendor ] && echo $(cat $d/idVendor):$(cat $d/idProduct) $(cat $d/product 2>/dev/null); done; dmesg | grep -iE 'usb|musb|otg|carlink|iap' | tail -50; logcat -d -t 20000 | grep -E 'HDL.*(linkstate|cmdid: 10[0-7]|disconnect|Disconnect|linkStop|error|Error)|CarplayS|CarPlayConnect|CarPlayWatchdog|lscarplay' | grep -v 'cmdid: 110' | tail -80"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
