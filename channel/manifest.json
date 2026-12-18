@@ -358,6 +358,14 @@
         "seconds": 120,
         "cmd": "date; cat /data/data/com.syu.ms/shared_prefs/Steer.xml | grep string; grep -E 'name=\"212\"' /data/data/com.syu.ms/shared_prefs/i.xml | cut -c1-300; sleep 75; date; dumpsys activity activities | grep ResumedActivity; cat /data/data/com.syu.ms/shared_prefs/Steer.xml | grep string; grep -E 'name=\"212\"' /data/data/com.syu.ms/shared_prefs/i.xml | cut -c1-300; logcat -d -t 6000 | grep -v ' Gps ' | grep -iE 'steer|SteerActivity' | grep -v qualified | cut -c1-170 | tail -25"
       }
+    },
+    {
+      "id": "w3-recents",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "date; getprop sys.carlink.type; cat /data/data/com.syu.ms/shared_prefs/Steer.xml; logcat -d -t 30000 | grep -v ' Gps ' | grep -E 'Killing|remove task|Force stopping|HDL.*(linkStop|onDestroy|onBackPressed)|Steer   : cmdCode' | cut -c1-170 | tail -30"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
