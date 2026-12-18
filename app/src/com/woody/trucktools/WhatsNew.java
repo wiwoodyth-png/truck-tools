@@ -17,7 +17,7 @@ final class WhatsNew {
             "New in 0.13.0, from the evening in the truck\n"
             + "\u2022 Lip sync switch: one tap on the home screen (LS tile) and in the top swipe panel. Lip sync mode brings sound and picture closer together but has no equalizer. Tap again for the equalizer.\n"
             + "\u2022 The Radio tile opens the seller's radio again. Ours did not drive the tuner; it is being fixed and waits in Settings.\n"
-            + "\u2022 Back on CarPlay: the guard made the picture go black, so it is off on your truck. A gentler version is in this update. To try it: Settings, CarPlay helpers, Back keeps CarPlay alive. If the picture goes black on return to CarPlay, switch it off again and tell Claude.\n"
+            + "\u2022 Back on CarPlay is ON again, built a new way: Android itself is told not to close CarPlay's screen, so nothing sits in front of the picture any more (that is what made it black). Back should take you Home with CarPlay still connected. Not yet tried on the truck. If anything is odd: Settings, CarPlay helpers, Back keeps CarPlay alive, off. The Clear all button on the recent apps screen still ends CarPlay.\n"
             + "\u2022 Top swipe: an easier pull, and the seller's gray panel no longer comes down with ours.\n"
             + "\u2022 Changing an equalizer preset mutes the sound for half a second to hide the scratch.\n\n"
             + "CarPlay\n"

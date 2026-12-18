@@ -95,6 +95,22 @@ final class BackGuard {
         main.post(() -> {
             if (started) return;
             started = true;
+            // The guard was switched off on the truck on 17 Dec 2026 because the old method
+            // blacked out CarPlay's picture. 0.13.0 has a method that takes no focus, so it is
+            // switched on once here; the What is new page says so, and the switch in Settings,
+            // CarPlay helpers turns it off again for good.
+            try {
+                android.content.SharedPreferences p = app.getSharedPreferences("backguard", Context.MODE_PRIVATE);
+                if (!p.getBoolean("on013", false)) {
+                    p.edit().putBoolean("on013", true).commit();
+                    if (mode(app) == 0) {
+                        set(app, true);
+                        Log.i(TAG, "guard switched on once for the new method (0.13.0)");
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "one-time switch-on skipped: " + t);
+            }
             main.post(tick);
         });
     }
