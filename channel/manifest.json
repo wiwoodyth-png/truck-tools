@@ -239,6 +239,14 @@
         "seconds": 60,
         "cmd": "content query --uri content://com.syu.protocolProvider/protocol_carbox_listall 2>&1 | grep -E 'cartype_id=961,' ; echo ==; content query --uri content://com.syu.protocolProvider/protocol_company_list 2>&1 | sed -E 's/canbus_company_name_ch=[^,]*, //; s/canbus_company_name_tw=.*order_num/order/'; getprop sys.carlink.type"
       }
+    },
+    {
+      "id": "h1-lap",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; getprop sys.carlink.type; logcat -d -t 30000 | grep -E 'HDL.*(linkStop|End Projection|Start Projection)|ActivityManager: START.*(camera|carlink|HomeActivity)|woody.*(Trip|trip)|TripLog|Gps|GPS fix' | cut -c1-190 | tail -45; ls -la /data/data/com.woody.trucktools/files/ | head -40; dumpsys location | grep -iE 'last location|gps.*fix|satell' | head -6"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
