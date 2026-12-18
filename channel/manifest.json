@@ -334,6 +334,14 @@
         "seconds": 30,
         "cmd": "date; getprop sys.carlink.type; logcat -d -t 20000 | grep -v ' Gps ' | grep -E 'HDL.*(linkStop|onDestroy|onBackPressed|finish|MainActivity ====)|realCanbusId' | cut -c1-150 | tail -14"
       }
+    },
+    {
+      "id": "l1-asp",
+      "op": "shell",
+      "args": {
+        "seconds": 20,
+        "cmd": "date; getprop persist.fyt.ASPEnable; getprop persist.fyt.ValueForEQ; getprop persist.fyt.ValueForBass; getprop sys.carlink.type; settings list global | grep -i trucktools; logcat -d -t 20000 | grep realCanbusId | cut -c1-110 | tail -2"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
