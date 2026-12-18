@@ -249,6 +249,196 @@
       "args": {
         "seconds": 4
       }
+    },
+    {
+      "id": "af1",
+      "op": "say",
+      "args": {
+        "text": "Steering learn, lights ON. Now HOLD NEXT and keep holding."
+      }
+    },
+    {
+      "id": "af2",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "af3",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          6
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "af4",
+      "op": "say",
+      "args": {
+        "text": "Release. Now HOLD PREVIOUS and keep holding."
+      }
+    },
+    {
+      "id": "af5",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "af6",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          5
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "af7",
+      "op": "say",
+      "args": {
+        "text": "Release. Now HOLD VOLUME UP and keep holding."
+      }
+    },
+    {
+      "id": "af8",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "af9",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          3
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "af10",
+      "op": "say",
+      "args": {
+        "text": "Release. Now HOLD VOLUME DOWN and keep holding."
+      }
+    },
+    {
+      "id": "af11",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "af12",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          4
+        ],
+        "listen": [
+          2
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "af13",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 4,
+        "ints": [],
+        "listen": [
+          4
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "af14",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          0
+        ],
+        "listen": [
+          4
+        ],
+        "seconds": 2
+      }
+    },
+    {
+      "id": "af15",
+      "op": "say",
+      "args": {
+        "text": "Release. Learn saved. Try all four buttons."
+      }
+    },
+    {
+      "id": "af16",
+      "op": "swc_table",
+      "args": {
+        "seconds": 4
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
