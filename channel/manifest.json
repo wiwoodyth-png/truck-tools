@@ -231,6 +231,14 @@
         "seconds": 60,
         "cmd": "for t in company_list cartype_listall carset_listall carbox_listall; do echo \"== $t\"; content query --uri content://com.syu.protocolProvider/protocol_$t 2>&1 | grep -ciE 'row'; content query --uri content://com.syu.protocolProvider/protocol_$t 2>&1 | grep -iE 'tundra|toyota|\u4e30\u7530|\u5766\u9014' | head -60; content query --uri content://com.syu.protocolProvider/protocol_$t 2>&1 | head -3; done; getprop sys.carlink.type"
       }
+    },
+    {
+      "id": "g2-tundra",
+      "op": "shell",
+      "args": {
+        "seconds": 60,
+        "cmd": "content query --uri content://com.syu.protocolProvider/protocol_carbox_listall 2>&1 | grep -E 'cartype_id=961,' ; echo ==; content query --uri content://com.syu.protocolProvider/protocol_company_list 2>&1 | sed -E 's/canbus_company_name_ch=[^,]*, //; s/canbus_company_name_tw=.*order_num/order/'; getprop sys.carlink.type"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
