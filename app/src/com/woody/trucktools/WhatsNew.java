@@ -14,7 +14,11 @@ final class WhatsNew {
     private WhatsNew() {}
 
     private static final String TEXT =
-            "New in 0.15.0, from the morning in the truck\n"
+            "New in 0.16.0\n"
+            + "\u2022 Microphone (in Settings): shows which microphone the unit listens to and lets you switch the external microphone and the sensitivity, one tap each. For callers who cannot hear you. Not yet tried on the truck.\n"
+            + "\u2022 The home screen shows how long a Remote session has left, and the unit reports why a session ended.\n"
+            + "\u2022 Your first three top swipes send Claude a list of what is on screen, to find the seller's gray panel. Nothing to do.\n\n"
+            + "New in 0.15.0, from the morning in the truck\n"
             + "\u2022 Four sound buttons on the home screen under the speed: Rap, EDM, Country / Folk and Podcast. Podcast is lip sync mode (voice in step with the picture, no equalizer). The one in use is lit.\n"
             + "\u2022 Steering wheel with the headlights on: our own button reader, switched on for you. It reads the wheel itself and presses Volume, Next and Previous, lights on or off. Nothing to set up. If it ever misbehaves: Settings, Steering wheel buttons, switch it off, and the unit's own learned buttons (lights off only) are back.\n"
             + "\u2022 Learn the four buttons (same menu): files Next and Previous in the right place. Do not use the seller's learning screen for Next and Previous.\n"

@@ -130,12 +130,18 @@ final class WheelKeys {
                         Log.i(TAG, "wheel reader on");
                     }
                 }
+                if (tk != null && !deciding) {
+                    deciding = true;
+                    main.postDelayed(decide, 100);
+                }
                 long now = SystemClock.elapsedRealtime();
                 if (want && tk != null && tk.isConnected() && now - lastFrame > 2000 && now >= restUntil) {
                     // Nothing coming: the chip is not in input mode (start, or a learning screen
                     // switched it off when it closed). Ask again; after five asks in a row with
                     // no answer, hand the buttons back to the chip's own table for a minute.
-                    if (++asks > 5) {
+                    asks = frames == framesAtAsk ? asks + 1 : 1;   // count only asks that got nothing at all
+                    framesAtAsk = frames;
+                    if (asks > 5) {
                         asks = 0;
                         restUntil = now + 60_000;
                         tk.cmd(Toolkit.MODULE_STEER, Fyt.STEER_C_DETECT, 0);
@@ -168,20 +174,50 @@ final class WheelKeys {
     private static void sample(int ch, int val) {
         v[ch] = val;
         lastFrame = SystemClock.elapsedRealtime();
-        if (ch != 4 || tk == null || paused) return;            // inputs arrive 0..5; decide once per round
-        int now = classify(v[0], v[2], v[4], levels(app));
-        if (now == candidate) candidateCount++;
-        else { candidate = now; candidateCount = 1; }
-        if (candidateCount < 2) return;               // two rounds in a row, about 0.2 s
-        long t = lastFrame;
-        if (now != held) {
-            held = now;
-            heldSince = t;
-            if (now != NONE) press(now, t);
-        } else if ((now == UP || now == DOWN) && t - heldSince > 500 && t - lastSent >= 180) {
-            press(now, t);                            // volume repeats while held
-        }
+        frames++;
     }
+
+    /**
+     * Decides ten times a second from the latest values. It does not wait for a particular input
+     * to arrive, because the core service may pass on only values that changed, and a firmly
+     * held button changes nothing.
+     */
+    private static final Runnable decide = new Runnable() {
+        @Override public void run() {
+            try {
+                if (tk != null && !paused) {
+                    long t = SystemClock.elapsedRealtime();
+                    if (t - lastFrame > 2500) {
+                        // No word from the chip: never go on pressing from old values.
+                        if (held != NONE) Log.i(TAG, "inputs went quiet: button let go");
+                        held = candidate = NONE;
+                        candidateCount = 0;
+                        v[0] = v[2] = v[4] = -1;
+                    } else {
+                        int now = classify(v[0], v[2], v[4], levels(app));
+                        if (now == candidate) candidateCount++;
+                        else { candidate = now; candidateCount = 1; }
+                        if (candidateCount >= 2) {              // the same answer twice, 0.2 s
+                            if (now != held) {
+                                held = now;
+                                heldSince = t;
+                                if (now != NONE) press(now, t);
+                            } else if ((now == UP || now == DOWN) && t - heldSince > 500
+                                    && t - heldSince < 8000 && t - lastSent >= 180) {
+                                press(now, t);                  // volume repeats while held
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable e) {
+                Log.w(TAG, "wheel decision failed", e);
+            }
+            if (tk != null) main.postDelayed(this, 100);
+            else deciding = false;
+        }
+    };
+    private static boolean deciding;
+    private static int frames, framesAtAsk;
 
     private static void press(int which, long t) {
         lastSent = t;

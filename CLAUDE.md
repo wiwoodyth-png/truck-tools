@@ -288,3 +288,11 @@ app records them in every report so the first drives confirm or correct them):
     not Android's shade. Window not identified yet (needs a `dumpsys window` while it is open).
   - Equalizer: no scratch any more, but about 2 s without music on a change (mute now 300 ms; the
     rest is the effect itself). A Remote session ended before its hour was up (cause unknown).
+- Read from the seller's `com.syu.settings` on 18 Dec 2026 (not yet tried on the truck): three
+  microphone settings. Main update 172 = external ("back") microphone switch, set with main
+  cmd 172 `[0 or 1]`; main update 107 = microphone type (0 front, 1 rear; setter not found);
+  Bluetooth (module 2) update 32 = microphone sensitivity, set with Bluetooth cmd 23 and the
+  string "0" or "1". 0.16.0 shows them under Settings, Microphone. From 0.16.0 the first three
+  top swipes queue `topswipe-*.txt` (window list one second later) and every Remote session
+  queues `session-end-*.txt` with the reason. `WheelKeys` decides on a 100 ms timer from the
+  latest values and lets go when no input arrived for 2.5 s.

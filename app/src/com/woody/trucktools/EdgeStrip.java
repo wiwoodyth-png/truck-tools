@@ -161,8 +161,53 @@ final class EdgeStrip {
             app.startActivity(new Intent(app, ControlCenterActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
             Log.i(TAG, "edge swipe: control center opened");
+            snapshot();
         } catch (Throwable t) {
             Log.w(TAG, "could not open the control center", t);
+        }
+    }
+
+    /**
+     * On the truck (18 Dec 2026) the seller's gray panel still comes down with ours although
+     * Android's own pull-down is blocked, so it is some other window. The first three swipes
+     * after an update send a list of the windows on screen one second later, so it can be found
+     * without anyone holding the panel open. Read-only.
+     */
+    private static void snapshot() {
+        try {
+            final android.content.SharedPreferences p = app.getSharedPreferences("edge", Context.MODE_PRIVATE);
+            final int n = p.getInt("snaps016", 0);
+            if (n >= 3) return;
+            p.edit().putInt("snaps016", n + 1).apply();
+            new Thread(() -> {
+                try {
+                    Thread.sleep(1000);
+                    StringBuilder b = new StringBuilder("Windows one second after a top swipe (" + (n + 1) + " of 3)\n\n");
+                    b.append(run("dumpsys window windows | grep -E 'Window #|mHasSurface|mAttrs=|mFrame=|isReadyForDisplay' | cut -c1-220"));
+                    b.append("\n--- status bar\n").append(run("dumpsys statusbar | head -30"));
+                    b.append("\n--- policy\n").append(run("dumpsys window policy | grep -iE 'statusbar|transient|mLastSystemUiFlags|immersive|mTopFullscreen' | head -20"));
+                    new com.woody.trucktools.remote.Reporter(app).queue("topswipe-" + com.woody.trucktools.remote.Reporter.stamp() + ".txt", b.toString());
+                } catch (Throwable t) {
+                    Log.w(TAG, "top swipe snapshot failed: " + t);
+                }
+            }, "edge-snapshot").start();
+        } catch (Throwable t) {
+            Log.w(TAG, "top swipe snapshot skipped: " + t);
+        }
+    }
+
+    private static String run(String cmd) {
+        try {
+            Process pr = new ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start();
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            java.io.InputStream in = pr.getInputStream();
+            byte[] buf = new byte[8192];
+            int k;
+            while ((k = in.read(buf)) > 0 && out.size() < 60_000) out.write(buf, 0, k);
+            pr.destroy();
+            return out.toString("UTF-8");
+        } catch (Throwable t) {
+            return "failed: " + t + "\n";
         }
     }
 }

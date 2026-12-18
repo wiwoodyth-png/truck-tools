@@ -142,8 +142,10 @@ public class UpdatesActivity extends Activity {
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             UpdateManager.fresh = true;
+            final long began = System.currentTimeMillis();
+            String why = "time was up";
+            int n = 0;
             try {
-                int n = 0;
                 while (System.currentTimeMillis() < UpdateManager.sessionUntil) {
                     final int round = ++n;
                     final long left = (UpdateManager.sessionUntil - System.currentTimeMillis()) / 60_000L;
@@ -154,9 +156,19 @@ public class UpdatesActivity extends Activity {
                         RemoteJob.cycle(app, line -> { });
                     } catch (Throwable ignored) {
                     }
-                    try { Thread.sleep(20_000); } catch (InterruptedException e) { break; }
+                    try { Thread.sleep(20_000); } catch (InterruptedException e) { why = "interrupted"; break; }
                 }
+                if (UpdateManager.sessionUntil == 0) why = "stopped by the button or by Claude";
+            } catch (Throwable t) {
+                why = "error: " + t;
             } finally {
+                // A session ended early on the truck on 18 Dec 2026 and nobody knew why: say why.
+                try {
+                    new com.woody.trucktools.remote.Reporter(app).queue("session-end-" + com.woody.trucktools.remote.Reporter.stamp() + ".txt",
+                            "Remote session ended after " + (System.currentTimeMillis() - began) / 60_000L
+                                    + " min and " + n + " checks: " + why + "\n");
+                } catch (Throwable ignored) {
+                }
                 UpdateManager.fresh = false;
                 UpdateManager.sessionUntil = 0;
                 main.post(() -> {

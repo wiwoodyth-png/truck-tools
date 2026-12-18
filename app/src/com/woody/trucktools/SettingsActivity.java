@@ -83,6 +83,8 @@ public class SettingsActivity extends Activity {
                         ? "Automatic: day level by day, night level after sunset"
                         : "Manual. Automatic day and night is off",
                 () -> startActivity(new Intent(this, MainActivity.class)));
+        row("Microphone", () -> "Which microphone the unit listens to, and its sensitivity (seller's switches, new here)",
+                this::chooseMic);
         row("Date and time", this::clockLine, this::chooseClock);
         row("Steering wheel buttons", () -> "Button test, wiring check, our own button reader and learning",
                 this::chooseSteering);
@@ -286,6 +288,57 @@ public class SettingsActivity extends Activity {
                     } else startActivity(new Intent(this, ControlCenterActivity.class).putExtra("run", "carplay"));
                     refresh();
                 }).show();
+    }
+
+    /**
+     * The seller's three microphone settings (read from com.syu.settings, 18 Dec 2026; not yet
+     * tried on the truck): main update 172 = the external ("back") microphone switch, changed
+     * with main cmd 172 [0 or 1]; main update 107 = microphone type (0 front, 1 rear; shown only);
+     * Bluetooth update 32 = microphone sensitivity, changed with Bluetooth cmd 23 and the text
+     * "0" or "1". Woody: callers cannot hear him on the two clip-on microphones. Each tap is one
+     * reversible switch; nothing else is touched.
+     */
+    private void chooseMic() {
+        final Toolkit tk = new Toolkit(this);
+        final int[] v = {-1, -1, -1};
+        tk.register(Toolkit.MODULE_MAIN, 172, (m, c, ints) -> { if (ints != null && ints.length > 0) v[0] = ints[0]; });
+        tk.register(Toolkit.MODULE_MAIN, 107, (m, c, ints) -> { if (ints != null && ints.length > 0) v[1] = ints[0]; });
+        tk.register(Fyt.MODULE_BT, 32, (m, c, ints) -> { if (ints != null && ints.length > 0) v[2] = ints[0]; });
+        if (!tk.bind()) {
+            say("The unit's core service is not on this unit.");
+            return;
+        }
+        final AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Microphone")
+                .setMessage("Reading the unit…")
+                .setPositiveButton("Close", null)
+                .setNeutralButton("Switch external microphone", null)
+                .setNegativeButton("Switch sensitivity", null)
+                .setOnDismissListener(x -> tk.unbind())
+                .create();
+        d.show();
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable show = new Runnable() {
+            @Override public void run() {
+                if (!d.isShowing()) return;
+                d.setMessage("External (clip-on) microphone: " + (v[0] < 0 ? "not reported" : v[0] == 1 ? "ON" : "OFF")
+                        + "\nMicrophone type: " + (v[1] < 0 ? "not reported" : v[1] == 0 ? "front (in the unit)" : "rear (" + v[1] + ")")
+                        + "\nSensitivity: " + (v[2] < 0 ? "not reported" : v[2] == 0 ? "normal" : "high")
+                        + "\n\nIf callers cannot hear you: switch one thing, make a test call or use Siri, "
+                        + "and switch it back if it is worse. With CarPlay the iPhone always uses the "
+                        + "car's microphone; that cannot be changed.");
+                h.postDelayed(this, 700);
+            }
+        };
+        h.postDelayed(show, 700);
+        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(x -> {
+            if (v[0] < 0) { say("The unit did not report this switch."); return; }
+            tk.cmd(Toolkit.MODULE_MAIN, 172, v[0] == 0 ? 1 : 0);
+        });
+        d.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(x -> {
+            if (v[2] < 0) { say("The unit did not report the sensitivity."); return; }
+            tk.cmdFull(Fyt.MODULE_BT, 23, null, null, new String[]{v[2] != 0 ? "0" : "1"});
+        });
     }
 
     private void chooseObd() {

@@ -129,7 +129,9 @@ public class HomeActivity extends Activity {
         Date d = new Date();
         clock.setText(DateFormat.format(DateFormat.is24HourFormat(this) ? "H:mm" : "h:mm", d));
         date.setText(DateFormat.format("EEEE, MMMM d", d));
-        status.setText(network() + "   •   Last trip: " + TripLog.lastTripLine(this)
+        long sessionLeft = com.woody.trucktools.remote.UpdateManager.sessionUntil - System.currentTimeMillis();
+        status.setText((sessionLeft > 0 ? "Remote session: " + (sessionLeft / 60_000L + 1) + " min left   •   " : "")
+                + network() + "   •   Last trip: " + TripLog.lastTripLine(this)
                 + String.format(java.util.Locale.US, "   •   %.0f mi logged", TripLog.totalMiles(this)));
     }
 
