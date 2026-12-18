@@ -223,6 +223,14 @@
         "path": "/oem/app/190000000_com.syu.ms",
         "maxMb": 150
       }
+    },
+    {
+      "id": "g1-proto",
+      "op": "shell",
+      "args": {
+        "seconds": 60,
+        "cmd": "for t in company_list cartype_listall carset_listall carbox_listall; do echo \"== $t\"; content query --uri content://com.syu.protocolProvider/protocol_$t 2>&1 | grep -ciE 'row'; content query --uri content://com.syu.protocolProvider/protocol_$t 2>&1 | grep -iE 'tundra|toyota|\u4e30\u7530|\u5766\u9014' | head -60; content query --uri content://com.syu.protocolProvider/protocol_$t 2>&1 | head -3; done; getprop sys.carlink.type"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
