@@ -135,6 +135,14 @@
         "seconds": 20,
         "cmd": "c=$(cmd package resolve-activity --brief com.syu.settings | tail -1); echo $c; am start -n $c; dumpsys package com.syu.settings | grep -iE 'Activity' | head -40"
       }
+    },
+    {
+      "id": "x1-after",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; getprop sys.carlink.type; dumpsys window windows | grep -E 'Bubbie|mCurrentFocus|mFocusedApp'; dumpsys activity activities | grep -E 'ResumedActivity'; logcat -d -t 8000 | grep -E 'ActivityManager: (START|Force|Killing|Displayed)|woody|linkStop|AndroidRuntime|carlink' | grep -vE 'qualified user' | tail -120"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
