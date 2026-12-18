@@ -306,6 +306,26 @@
         "seconds": 30,
         "cmd": "dumpsys window windows | grep -E '^  Window #' ; dumpsys window windows | grep -B2 -A12 -iE 'screenbutton|StatusBar}|NavigationBar|PopWindow|dropdown' | grep -E 'Window #|mOwnerUid|package=|ty=|mFrame|mHasSurface' | head -40; logcat -d -t 20000 | grep realCanbusId | cut -c1-110 | tail -2; date"
       }
+    },
+    {
+      "id": "r3-radio",
+      "op": "module_dump",
+      "args": {
+        "modules": [
+          1,
+          0
+        ],
+        "maxCode": 60,
+        "seconds": 30
+      }
+    },
+    {
+      "id": "r4-radio",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "date; dumpsys activity activities | grep ResumedActivity; getprop sys.carlink.type; getprop | grep -iE 'radio'; logcat -d -t 20000 | grep realCanbusId | cut -c1-110 | tail -2"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
