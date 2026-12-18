@@ -25,6 +25,14 @@
         "seconds": 120,
         "cmd": "date; logcat -d -t 30000 | grep -E 'TruckTools.Back|TruckTools.Edge' | cut -c1-170 | tail -12; sleep 75; date; getprop sys.carlink.type; logcat -d -t 30000 | grep -v ' Gps ' | grep -E 'TruckTools.Back|Not finishing|HDL.*(onBackPressed|onDestroy|linkStop|Start Projection|End Projection|surfaceCreated|Format Changed)' | cut -c1-170 | tail -40"
       }
+    },
+    {
+      "id": "aa3-hdl",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; getprop sys.carlink.type; dumpsys activity activities | grep -E 'mResumedActivity|mFocusedActivity'; dumpsys window windows | grep -E 'mCurrentFocus|Bubbie'; logcat -d | grep -v ' Gps ' | grep -E ' 11:1[2-4]:' | grep -E 'TruckTools.Back|Not finishing|ActivityManager: START|HDL.*(onBackPressed|onDestroy|linkStop|Projection|surface|Format Changed|onResume|onPause|Focus|finish|mediaCodec start)' | cut -c1-165 | tail -90"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
