@@ -75,6 +75,8 @@ public class SettingsActivity extends Activity {
         row("Bluetooth", this::btLine, this::openBluetooth);
         row("Phone (our own screen, new)", () -> "Dial pad and calls over Bluetooth. Not yet tried on the truck",
                 () -> startActivity(new Intent(this, PhoneActivity.class)));
+        row("Radio (our own screen, being fixed)", () -> "Did not drive the tuner on the truck yet. The Radio tile opens the seller's radio",
+                () -> startActivity(new Intent(this, RadioActivity.class)));
         row("Sound and equalizer", () -> "Presets, bass, middle and treble for the JBL speakers",
                 () -> startActivity(new Intent(this, EqActivity.class)));
         row("Screen brightness", () -> new Prefs(this).autoOn()

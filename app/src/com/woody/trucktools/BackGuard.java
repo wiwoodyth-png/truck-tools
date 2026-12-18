@@ -29,6 +29,11 @@ import java.util.List;
  * window that has focus, so while the guard is needed a 1 pixel, see-through window of ours
  * holds the focus. Touches are not affected: they go to whatever is under the finger.
  *
+ * Truck, 17 Dec 2026: Back did go Home and CarPlay stayed connected, but the picture went black
+ * on every return to CarPlay, so the guard was switched off there. From 0.13.0 it waits (6 s,
+ * global trucktools_back_guard_delay_ms) before taking the focus. Whether that cures the black
+ * picture is not known until it is tried on the truck; Back in those first seconds is unguarded.
+ *
  * Off switch: the button on the Bubbie Truck screen, or global setting
  * trucktools_back_guard = 0 (can be sent as a remote shell command).
  */
@@ -41,6 +46,17 @@ final class BackGuard {
     private static Context app;
     private static View guard;
     private static boolean started;
+    private static long neededSince;
+    /** Global setting, milliseconds Car Link must be in front before the guard takes the focus. */
+    static final String DELAY = "trucktools_back_guard_delay_ms";
+
+    private static long delayMs() {
+        try {
+            return Math.max(0, Settings.Global.getLong(app.getContentResolver(), DELAY, 6000));
+        } catch (Throwable t) {
+            return 6000;
+        }
+    }
 
     private BackGuard() {
     }
@@ -71,7 +87,14 @@ final class BackGuard {
         @Override public void run() {
             try {
                 boolean need = needed();
-                if (need && guard == null) show();
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (!need) neededSince = 0;
+                else if (neededSince == 0) neededSince = now;
+                // Seen on the truck (17 Dec 2026): when the guard took the focus 20 ms after Car
+                // Link came to the front, Car Link's picture stayed black for seconds. At the
+                // first plug-in, where the picture was already running, taking the focus did no
+                // harm. So the guard now waits until Car Link has been in front for a while.
+                if (need && guard == null && now - neededSince >= delayMs()) show();
                 else if (!need && guard != null) hide("not needed now");
             } catch (Throwable t) {
                 Log.w(TAG, "guard check failed", t);

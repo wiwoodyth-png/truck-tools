@@ -25,7 +25,7 @@ final class HomeTiles {
     static final int MAX = 9;
     private static final String KEY = "tiles";
     static final String DEFAULT =
-            "app:com.google.android.apps.maps,app:com.syu.bt,app:com.syu.radio,app:com.google.android.youtube";
+            "app:com.google.android.apps.maps,app:com.syu.bt,app:com.syu.radio,app:com.google.android.youtube,act:lipsync";
 
     /** id, label, short text drawn in the tile's circle. */
     static final String[][] ACTIONS = {
@@ -37,6 +37,7 @@ final class HomeTiles {
             {"mute", "Mute", "M"},
             {"wifi", "Wi-Fi on / off", "Wi"},
             {"eq", "Equalizer", "EQ"},
+            {"lipsync", "Lip sync / Equalizer", "LS"},
             {"trips", "Trips", "mi"},
             {"check", "Check for updates", "Up"},
             {"apps", "All apps", "\u2026"},
@@ -59,6 +60,15 @@ final class HomeTiles {
                 s = b.toString();
             } else {
                 s = DEFAULT;
+            }
+        }
+        // 0.13.0: Woody asked for the lip sync switch on the home screen. Added once to a saved
+        // list that has room; he can remove it like any tile and it stays removed.
+        if (!HomeSetup.prefs(c).getBoolean("lipsyncOffered", false)) {
+            HomeSetup.prefs(c).edit().putBoolean("lipsyncOffered", true).commit();
+            if (!s.contains("act:lipsync") && s.split(",").length < MAX) {
+                s = s.isEmpty() ? "act:lipsync" : s + ",act:lipsync";
+                HomeSetup.prefs(c).edit().putString(KEY, s).commit();
             }
         }
         List<String> out = new ArrayList<>();
@@ -123,11 +133,8 @@ final class HomeTiles {
 
     static void run(Activity a, String entry) {
         try {
-            if (entry.equals("app:com.syu.radio")) {
-                // Our own radio screen; it has a "Use the seller's radio" button as the way back.
-                a.startActivity(new Intent(a, RadioActivity.class));
-                return;
-            }
+            // The Radio tile opens the seller's radio: on the truck (17 Dec 2026) our own screen did
+            // not drive the tuner. Ours stays reachable from Settings until a truck test passes.
             if (entry.startsWith("app:")) {
                 Intent i = a.getPackageManager().getLaunchIntentForPackage(entry.substring(4));
                 if (i != null) a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -161,6 +168,7 @@ final class HomeTiles {
                     break;
                 }
                 case "eq": openEqualizer(a); break;
+                case "lipsync": say(a, toggleLipSync(a)); break;
                 case "trips": a.startActivity(new Intent(a, TripsActivity.class)); break;
                 case "check": a.startActivity(new Intent(a, UpdatesActivity.class).putExtra("checkNow", true)); break;
                 case "apps": a.startActivity(new Intent(a, AppsActivity.class)); break;
@@ -169,6 +177,24 @@ final class HomeTiles {
         } catch (Exception e) {
             say(a, "Could not do that: " + e.getMessage());
         }
+    }
+
+    /**
+     * One tap between the two sound modes found on the truck (17 Dec 2026): sound effect on =
+     * equalizer and bass, sound a little behind the picture; off = picture and sound closer
+     * together, no equalizer. Returns the line to show.
+     */
+    static String toggleLipSync(Context c) {
+        boolean eqOn = Equalizer.processingOn();
+        String err = Equalizer.setProcessing(c, !eqOn);
+        if (err != null) return err;
+        return eqOn ? "Lip sync mode: sound closer to the picture, equalizer off"
+                : "Equalizer mode: equalizer and bass on";
+    }
+
+    /** Short state for buttons: which of the two sound modes is on. */
+    static String lipSyncState() {
+        return Equalizer.processingOn() ? "Equalizer on" : "Lip sync on";
     }
 
     /** Our own equalizer when this build has one, else the seller's. */

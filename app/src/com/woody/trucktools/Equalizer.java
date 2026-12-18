@@ -147,7 +147,7 @@ final class Equalizer {
             if (!setProp(PROP_EQ, eq)) return "This build may not change the sound setting.";
             if (!eq.equals(getProp(PROP_EQ))) return "The unit did not keep the new setting.";
             // The seller's equalizer service reads the property and pushes it into the effect.
-            Object started = c.startService(new Intent(ACTION_APPLY).setPackage(EQ_APP));
+            Object started = applyQuietly(c);
             Log.i(TAG, "applied " + eq + (started == null ? " (saved; the seller's equalizer did not answer)" : ""));
             return started == null ? "Saved. It takes effect at the next start of the unit." : null;
         } catch (Throwable t) {
@@ -180,13 +180,47 @@ final class Equalizer {
             String v = on ? "true" : "false";
             if (!setProp(PROP_PROCESSING, v)) return "This build may not change the sound setting.";
             if (!v.equals(getProp(PROP_PROCESSING))) return "The unit did not keep the new setting.";
-            Object started = c.startService(new Intent(ACTION_APPLY).setPackage(EQ_APP));
+            Object started = applyQuietly(c);
             Log.i(TAG, "sound processing " + (on ? "on" : "off")
                     + (started == null ? " (saved; the seller's equalizer did not answer)" : ""));
             return started == null ? "Saved. It takes effect at the next start of the unit." : null;
         } catch (Throwable t) {
             Log.w(TAG, "processing switch failed", t);
             return "Could not change the sound setting.";
+        }
+    }
+
+    /**
+     * Asks the seller's equalizer service to re-apply, with the music stream muted for half a
+     * second around it. On the truck (17 Dec 2026) every re-apply made a short scratch in the
+     * speakers; the mute is meant to cover it. The unmute always runs, and nothing is touched when
+     * the stream was already muted. Not yet heard on the truck.
+     */
+    private static Object applyQuietly(Context c) {
+        boolean dipped = false;
+        android.media.AudioManager am = null;
+        try {
+            am = (android.media.AudioManager) c.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && !am.isStreamMute(android.media.AudioManager.STREAM_MUSIC)) {
+                am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_MUTE, 0);
+                dipped = true;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "could not mute around the change: " + t);
+        }
+        try {
+            return c.startService(new Intent(ACTION_APPLY).setPackage(EQ_APP));
+        } finally {
+            if (dipped) {
+                final android.media.AudioManager a = am;
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    try {
+                        a.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_UNMUTE, 0);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "unmute failed: " + t);
+                    }
+                }, 500);
+            }
         }
     }
 

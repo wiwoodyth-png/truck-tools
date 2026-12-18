@@ -48,7 +48,11 @@ if [ -n "${VERSION_CODE:-}" ]; then VER_ARGS=(--version-code "$VERSION_CODE" --v
 mkdir -p "$W/classes"
 javac -nowarn -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
     -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" -classpath "$JAR" -d "$W/classes" \
-    $(find "$HERE/src" "$W/gen" -name '*.java') 2>&1 | grep -v '^Picked up' | grep -v '^Note:' || true
+    $(find "$HERE/src" "$W/gen" -name '*.java') > "$W/javac.log" 2>&1 || JAVAC_FAILED=1
+grep -v '^Picked up' "$W/javac.log" | grep -v '^Note:' || true
+# A compile error must stop the build: before 17 Dec 2026 it went on with whatever classes an
+# earlier run had left in the work folder and still printed "Built".
+if [ -n "${JAVAC_FAILED:-}" ]; then echo "javac failed: nothing built" >&2; exit 4; fi
 test -f "$W/classes/com/woody/trucktools/MainActivity.class"
 test -f "$W/classes/com/woody/trucktools/remote/RemoteJob.class"
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output "$W" $(find "$W/classes" -name '*.class')

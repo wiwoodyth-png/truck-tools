@@ -80,6 +80,8 @@ public final class CommandRunner {
             }
             case "swc_table":
                 return swcTable(a.optLong("seconds", 4));
+            case "swc_record":
+                return swcRecord(a.optLong("seconds", 60));
             case "toolkit":
                 return toolkitOp(a);
             case "module_dump":
@@ -161,6 +163,61 @@ public final class CommandRunner {
         sb.append("learned keys (index, value; 50 = not learned):\n");
         for (java.util.Map.Entry<Integer, Integer> e : learned.entrySet()) {
             sb.append("  ").append(e.getKey()).append('\t').append(e.getValue()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Records the six raw wheel inputs every 100 ms for up to two minutes, with the lights
+     * state, so presses can be read afterwards from here. Uses detect mode (the same switch the
+     * seller's learning screen uses), so the wheel buttons do nothing while it runs, and switches
+     * it off again at the end. Learns and saves nothing. Added after 17 Dec 2026, when swc_table
+     * turned out to capture only the table.
+     */
+    private String swcRecord(long seconds) {
+        final int ch = com.woody.trucktools.Fyt.STEER_CHANNELS;
+        final int[] now = new int[ch];
+        java.util.Arrays.fill(now, -1);
+        final int[] lamp = {-1};
+        final int[] learning = {-1};
+        com.woody.trucktools.Toolkit tk = new com.woody.trucktools.Toolkit(ctx);
+        if (!tk.bind()) return "com.syu.ms not found on this unit";
+        waitConnected(tk);
+        tk.register(10, com.woody.trucktools.Fyt.STEER_U_SCAN_ADC, (m, code, ints) -> {
+            if (ints != null && ints.length >= 2 && ints[0] >= 0 && ints[0] < ch) now[ints[0]] = ints[1];
+        });
+        tk.register(10, com.woody.trucktools.Fyt.STEER_U_ADC, (m, code, ints) -> {
+            if (ints != null && ints.length > 0) learning[0] = ints[0];
+        });
+        tk.register(0, 4, (m, code, ints) -> { if (ints != null && ints.length > 0) lamp[0] = ints[0]; });
+        long secs = Math.min(Math.max(seconds, 5), 120);
+        StringBuilder sb = new StringBuilder();
+        sb.append("raw wheel inputs every 100 ms for ").append(secs).append(" s (detect mode on, nothing learned or saved)\n");
+        sb.append("ms,lights,held,v0,v1,v2,v3,v4,v5\n");
+        tk.cmd(10, com.woody.trucktools.Fyt.STEER_C_DETECT, 1);
+        try {
+            long start = android.os.SystemClock.elapsedRealtime();
+            String last = "";
+            int same = 0;
+            while (android.os.SystemClock.elapsedRealtime() - start < secs * 1000) {
+                Thread.sleep(100);
+                StringBuilder row = new StringBuilder();
+                row.append(lamp[0]).append(',').append(learning[0]);
+                for (int v : now) row.append(',').append(v);
+                String r = row.toString();
+                // Unchanged rows are counted instead of repeated, so two minutes stay readable.
+                if (r.equals(last)) { same++; continue; }
+                if (same > 0) sb.append("  (same for ").append(same).append(" more samples)\n");
+                same = 0;
+                last = r;
+                sb.append(android.os.SystemClock.elapsedRealtime() - start).append(',').append(r).append('\n');
+            }
+            if (same > 0) sb.append("  (same for ").append(same).append(" more samples)\n");
+        } catch (InterruptedException ignored) {
+        } finally {
+            tk.cmd(10, com.woody.trucktools.Fyt.STEER_C_DETECT, 0);
+            try { Thread.sleep(300); } catch (InterruptedException ignored) { }
+            tk.unbind();
         }
         return sb.toString();
     }

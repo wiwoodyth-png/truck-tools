@@ -32,7 +32,7 @@ import java.util.Locale;
  */
 public class ControlCenterActivity extends Activity {
     private Toolkit toolkit;
-    private TextView autoTile, wifiTile, btTile, statusLine;
+    private TextView autoTile, wifiTile, btTile, lipTile, statusLine;
     /** The CarPlay restart outlives this screen, so its progress is kept here for the next one. */
     private static volatile String carplayStatus;
     private static volatile int carplayColor = Ui.WARN;
@@ -150,6 +150,13 @@ public class ControlCenterActivity extends Activity {
         toggles.addView(autoTile, weighted());
         toggles.addView(wifiTile, weighted());
         toggles.addView(btTile, weighted());
+        // Lit = lip sync mode (sound effect off, sound closer to the picture, no equalizer).
+        lipTile = toggle("Lip sync", v -> {
+            String line = HomeTiles.toggleLipSync(this);
+            android.widget.Toast.makeText(this, line, android.widget.Toast.LENGTH_LONG).show();
+            refreshToggles();
+        });
+        toggles.addView(lipTile, weighted());
         left.addView(toggles);
 
         int bnow = AutoBrightnessService.manualHold && AutoBrightnessService.manualLevel >= 0 ? AutoBrightnessService.manualLevel
@@ -291,6 +298,8 @@ public class ControlCenterActivity extends Activity {
             on(wifiTile, w != null && w.isWifiEnabled());
             BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
             on(btTile, a != null && a.isEnabled());
+            on(lipTile, !Equalizer.processingOn());
+            if (lipTile != null) lipTile.setText(Equalizer.processingOn() ? "Lip sync\n(EQ is on)" : "Lip sync\n(EQ is off)");
         } catch (Exception ignored) {
         }
     }

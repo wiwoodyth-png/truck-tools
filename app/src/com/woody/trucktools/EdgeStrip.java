@@ -17,8 +17,8 @@ import android.view.WindowManager;
  * it opens the Bubbie Truck control center from any app, in place of the seller's pull-down.
  *
  * It is only a few pixels tall and sits above the status bar, so the bar's own buttons (Home,
- * Back, recents) lie below it and keep working. A swipe that starts lower still opens the
- * seller's panel, which stays available as the fallback.
+ * Back, recents) lie below it and keep working. While the strip is up the seller's own pull-down
+ * is held back (global trucktools_keep_seller_panel = 1 keeps it).
  *
  * Off switch: the button on the Bubbie Truck screen, or global setting
  * trucktools_edge_strip = 0 (can be sent as a remote shell command).
@@ -79,7 +79,7 @@ final class EdgeStrip {
         final View v = new View(app);
         final float[] downY = new float[1];
         final boolean[] fired = new boolean[1];
-        final int need = Ui.dp(app, 70);
+        final int need = Ui.dp(app, 32);   // was 70: on the truck only a fast swipe got that far
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -103,6 +103,7 @@ final class EdgeStrip {
             wm.addView(v, params(type));
             strip = v;
             Log.i(TAG, "top edge strip on");
+            sellerPanel(false);
         } catch (Throwable t) {
             // Plan B has no right to that layer: the control center still opens from the home screen.
             refused = true;
@@ -112,7 +113,7 @@ final class EdgeStrip {
 
     private static WindowManager.LayoutParams params(int type) {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT, Ui.dp(app, 9), type,
+                WindowManager.LayoutParams.MATCH_PARENT, Ui.dp(app, 12), type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -129,6 +130,30 @@ final class EdgeStrip {
         if (v == null) return;
         try { ((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).removeView(v); } catch (Throwable ignored) { }
         Log.i(TAG, "top edge strip off");
+        sellerPanel(true);
+    }
+
+    /** Global setting: 1 keeps the seller's pull-down panel working next to ours. Default 0. */
+    static final String KEEP_SELLER = "trucktools_keep_seller_panel";
+    private static final android.os.IBinder token = new android.os.Binder();
+    private static final int DISABLE_EXPAND = 0x00010000, DISABLE_NONE = 0;
+
+    /**
+     * On the truck (17 Dec 2026) a pull from the top edge woke the seller's panel as well as ours.
+     * While our strip is up, the status bar is told not to expand (the standard Android switch,
+     * which only the system user may use). It ends by itself if this app stops, and when the strip
+     * is switched off. The bar's Home and Back buttons are not affected.
+     */
+    private static void sellerPanel(boolean allow) {
+        try {
+            if (!allow && Settings.Global.getInt(app.getContentResolver(), KEEP_SELLER, 0) != 0) allow = true;
+            Object sb = app.getSystemService("statusbar");
+            if (sb == null) return;
+            sb.getClass().getMethod("disable", int.class).invoke(sb, allow ? DISABLE_NONE : DISABLE_EXPAND);
+            Log.i(TAG, allow ? "seller pull-down allowed" : "seller pull-down held back while our strip is on");
+        } catch (Throwable t) {
+            Log.w(TAG, "could not change the seller pull-down: " + t);
+        }
     }
 
     private static void open() {
