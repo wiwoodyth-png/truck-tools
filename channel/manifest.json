@@ -108,6 +108,21 @@
       "args": {
         "seconds": 4
       }
+    },
+    {
+      "id": "ad1-steer",
+      "op": "shell",
+      "args": {
+        "seconds": 20,
+        "cmd": "ls -l /data/data/com.syu.ms/shared_prefs/Steer.xml; cat /data/data/com.syu.ms/shared_prefs/Steer.xml"
+      }
+    },
+    {
+      "id": "ad2-table",
+      "op": "swc_table",
+      "args": {
+        "seconds": 4
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
