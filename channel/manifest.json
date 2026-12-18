@@ -784,6 +784,14 @@
         "seconds": 20,
         "cmd": "logcat -d -t 4000 | grep -v ' Gps ' | grep -E 'cmdid =  133|keyCode|E Mcu ' | tail -30 | cut -c1-220; echo ---; logcat -d | head -2 | cut -c1-40"
       }
+    },
+    {
+      "id": "ak1-panel",
+      "op": "shell",
+      "args": {
+        "seconds": 25,
+        "cmd": "settings get global trucktools_edge_strip; settings get global trucktools_keep_seller_panel; dumpsys statusbar | grep -iE 'mDisabled|disable' | head -8; echo ---; dumpsys window windows | grep -E 'Window #|mOwnerUid|mAttrs' | grep -B0 -A2 -iE 'StatusBar|Panel|PullDown|drop|screenbutton|Bubbie|syu|fyt' | cut -c1-200 | head -60; echo ---; logcat -d -t 3000 | grep -v ' Gps ' | grep -iE 'EdgeStrip|TruckTools.Edge|StatusBarManager|disable' | tail -12 | cut -c1-200"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
