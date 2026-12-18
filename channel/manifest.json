@@ -279,6 +279,25 @@
         "seconds": 40,
         "cmd": "date; logcat -d -t 20000 | grep -E 'realCanbusId' | cut -c1-120 | tail -3; getprop sys.carlink.type; settings get global trucktools_back_guard; ls -la /data/data/com.woody.trucktools/files/trips /data/data/com.woody.trucktools/files/reports | tail -20; grep -c . /data/data/com.woody.trucktools/files/trips/*.csv | tail -3; cat /data/data/com.syu.ms/shared_prefs/Steer.xml"
       }
+    },
+    {
+      "id": "r1-radio",
+      "op": "module_dump",
+      "args": {
+        "modules": [
+          1
+        ],
+        "maxCode": 40,
+        "seconds": 6
+      }
+    },
+    {
+      "id": "r2-radio",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "date; dumpsys activity activities | grep ResumedActivity; pm list packages -d; pm list packages | grep -iE 'radio'; getprop persist.fyt.radio.area; getprop sys.carlink.type; logcat -d -t 8000 | grep -v ' Gps ' | grep -iE 'RadioActivity|woody.*radio|AndroidRuntime|FATAL|com.syu.radio|radio.*(freq|band|area)' | grep -v qualified | cut -c1-200 | tail -30; logcat -d -t 20000 | grep realCanbusId | cut -c1-110 | tail -2"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
