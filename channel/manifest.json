@@ -143,6 +143,14 @@
         "seconds": 40,
         "cmd": "date; getprop sys.carlink.type; dumpsys window windows | grep -E 'Bubbie|mCurrentFocus|mFocusedApp'; dumpsys activity activities | grep -E 'ResumedActivity'; logcat -d -t 8000 | grep -E 'ActivityManager: (START|Force|Killing|Displayed)|woody|linkStop|AndroidRuntime|carlink' | grep -vE 'qualified user' | tail -120"
       }
+    },
+    {
+      "id": "y1-black",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "date; getprop sys.carlink.type; dumpsys window windows | grep -E '^  Window #|mCurrentFocus|mHasSurface=true' | head -40; dumpsys SurfaceFlinger --list | head -40; logcat -d -t 4000 | grep -E 'HDL|CarPlayConnect|CarPlayWatchdog|BackGuard' | grep -v 'qualified user' | tail -40; input keyevent 3; sleep 2; dumpsys activity activities | grep ResumedActivity"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
