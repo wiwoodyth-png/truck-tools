@@ -30,7 +30,25 @@ public final class Reporter {
     }
 
     public boolean canUpload() {
-        return config.token() != null;
+        return token() != null;
+    }
+
+    /**
+     * Test hook for the emulator only: global setting trucktools_reports_api may point uploads at
+     * a stand-in server, and only at the emulator's own host address (http://10.0.2.2:...), which
+     * no real unit can reach. Then a made-up token is used, never the real one.
+     */
+    private String testApi() {
+        try {
+            String o = android.provider.Settings.Global.getString(ctx.getContentResolver(), "trucktools_reports_api");
+            return o != null && o.startsWith("http://10.0.2.2:") ? (o.endsWith("/") ? o : o + "/") : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String token() {
+        return testApi() != null ? "emulator-test" : config.token();
     }
 
     public static String stamp() {
@@ -120,10 +138,11 @@ public final class Reporter {
 
     /** PUTs one file into reports/<device>/ in the private repo. Returns an error or null. */
     String upload(String name, byte[] content) {
-        String token = config.token();
+        String token = token();
         if (token == null) return "no token";
         try {
-            String url = "https://api.github.com/repos/" + Remote.OWNER + "/" + Remote.REPORTS_REPO
+            String test = testApi();
+            String url = (test != null ? test : "https://api.github.com/") + "repos/" + Remote.OWNER + "/" + Remote.REPORTS_REPO
                     + "/contents/reports/" + Build.SERIAL + "/" + name;
             JSONObject body = new JSONObject();
             body.put("message", "report " + name);

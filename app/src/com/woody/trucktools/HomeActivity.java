@@ -41,6 +41,39 @@ public class HomeActivity extends Activity {
     private TextView clock, date, speed, status;
     private LocationManager lm;
     private LinearLayout right;
+    private TextView carplayLine;
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean watching;
+
+    /** Keeps the line under the CarPlay tile true: connected, connecting, or what is missing. */
+    private final Runnable carplayWatch = new Runnable() {
+        @Override public void run() {
+            if (!watching) return;
+            new Thread(() -> {
+                String text;
+                int color = Ui.MUTED;
+                try {
+                    int link = UnitState.linkState;
+                    if (link == UnitState.LINK_UP) { text = "Connected"; color = Ui.GOOD; }
+                    else if (link == 4 || link == 6 || link == 7) { text = "Connecting\u2026"; color = Ui.WARN; }
+                    else {
+                        String usb = CarPlayRecovery.usbDevices();
+                        if (usb.contains(" iphone")) { text = "iPhone plugged in"; color = Ui.WARN; }
+                        else if (usb.contains(" storage")) { text = "USB stick is on the port"; color = Ui.WARN; }
+                        else text = "Plug in the iPhone";
+                    }
+                } catch (Throwable t) {
+                    text = "";
+                }
+                final String show = text;
+                final int c = color;
+                ui.post(() -> {
+                    if (carplayLine != null) { carplayLine.setText(show); carplayLine.setTextColor(c); }
+                    if (watching) ui.postDelayed(carplayWatch, 3000);
+                });
+            }, "home-carplay-line").start();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -65,6 +98,9 @@ public class HomeActivity extends Activity {
         new Thread(() -> HomeSetup.claim(app, false), "home-claim").start();
         WhatsNew.maybeShow(this);
         if (right != null) fillTiles();   // an app may have been installed or removed meanwhile
+        watching = true;
+        ui.removeCallbacks(carplayWatch);
+        carplayWatch.run();
         tick();
         registerReceiver(ticker, new IntentFilter(Intent.ACTION_TIME_TICK));
         startGps();
@@ -72,6 +108,8 @@ public class HomeActivity extends Activity {
 
     @Override
     protected void onPause() {
+        watching = false;
+        ui.removeCallbacks(carplayWatch);
         try { unregisterReceiver(ticker); } catch (Exception ignored) { }
         stopGps();
         super.onPause();
@@ -259,6 +297,12 @@ public class HomeActivity extends Activity {
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         label.setPadding(Ui.dp(this, 6), Ui.dp(this, hero ? 16 : 8), Ui.dp(this, 6), 0);
         box.addView(label);
+        if (hero) {
+            carplayLine = Ui.text(this, "", 17, Ui.MUTED, false);
+            carplayLine.setGravity(Gravity.CENTER);
+            carplayLine.setPadding(0, Ui.dp(this, 6), 0, 0);
+            box.addView(carplayLine);
+        }
         box.setOnClickListener(v -> HomeTiles.run(this, entry));
         Ui.press(box, 22);
         box.setOnLongClickListener(v -> { editMenu(hero ? null : entry); return true; });

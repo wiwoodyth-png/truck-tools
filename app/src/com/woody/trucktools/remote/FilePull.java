@@ -47,6 +47,8 @@ final class FilePull {
         boolean[] full = new boolean[1];
         try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
             add(out, src, src.getName(), match, max, total, full, log, 0);
+        } catch (java.util.zip.ZipException empty) {
+            // Closing a zip with no entries throws: nothing was readable. Reported just below.
         }
         log.append("\n").append(total[1]).append(" file(s), ").append(total[0]).append(" bytes in, zip ")
                 .append(zip.length()).append(" bytes, sha256 ").append(sha(zip)).append("\n");
