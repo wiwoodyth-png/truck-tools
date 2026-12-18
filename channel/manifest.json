@@ -73,6 +73,30 @@
         "maxCode": 200,
         "seconds": 6
       }
+    },
+    {
+      "id": "t1-msprefs",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "cd /data/data/com.syu.ms/shared_prefs && for f in Steer.xml C2313.xml customer_0.xml i.xml; do echo \"== $f\"; cat $f; echo; done"
+      }
+    },
+    {
+      "id": "t2-state",
+      "op": "shell",
+      "args": {
+        "seconds": 40,
+        "cmd": "dumpsys window windows | grep -E 'Bubbie|mCurrentFocus'; getprop | grep -iE 'can|steer|swc|fyt|lsec|carlink' | head -120; settings list global | grep -iE 'trucktools|bubbie'"
+      }
+    },
+    {
+      "id": "t3-canbus",
+      "op": "shell",
+      "args": {
+        "seconds": 30,
+        "cmd": "dumpsys package com.syu.canbus | grep -E 'versionName|codePath|enabled=' | head; ls -la /data/data/com.syu.canbus/ 2>&1 | head; ps -A | grep -E 'syu|woody|carplay|Carplay'"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
