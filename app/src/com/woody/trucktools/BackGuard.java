@@ -24,18 +24,29 @@ import java.util.List;
  * this turns Back into Home. At any other time nothing is in the way, so Back still leaves Car
  * Link when no phone is connected.
  *
- * How: the unit's Back button is an injected key, which Android never shows to key filters
- * (an accessibility service was tried on the emulator and never saw it). Keys always go to the
- * window that has focus, so while the guard is needed a 1 pixel, see-through window of ours
- * holds the focus. Touches are not affected: they go to whatever is under the finger.
+ * The unit's Back button is an injected key, which Android never shows to key filters, and the
+ * seller's core service is not where it comes from, so the key itself cannot be caught. Two ways
+ * to stop its effect, chosen by the global setting trucktools_back_guard:
  *
- * Truck, 17 Dec 2026: Back did go Home and CarPlay stayed connected, but the picture went black
- * on every return to CarPlay, so the guard was switched off there. From 0.13.0 it waits (6 s,
- * global trucktools_back_guard_delay_ms) before taking the focus. Whether that cures the black
- * picture is not known until it is tried on the truck; Back in those first seconds is unguarded.
+ *   1 (default)  Android is asked not to finish Car Link. Before the system finishes any
+ *                activity it asks a registered "activity controller" whether the screen below
+ *                may come forward; answering no keeps Car Link alive ("Not finishing activity
+ *                because controller resumed" in the log). Car Link keeps the focus and its
+ *                picture the whole time. Needs the system build.
+ *   2            The first method (0.6.3 to 0.12.0): a 1 pixel window of ours holds the key
+ *                focus. On the truck (17 Dec 2026) Back did go Home with CarPlay alive, but the
+ *                picture stayed black on every return: Car Link starts its picture 200 ms after
+ *                its surface appears and cancels that start when it loses the focus, and the
+ *                window took the focus 20 ms after resume. So this mode now waits (6 s, global
+ *                trucktools_back_guard_delay_ms) before taking the focus; Back in those first
+ *                seconds is unguarded. Kept as a fallback only.
+ *   0            Off: Back behaves as the seller made it.
  *
- * Off switch: the button on the Bubbie Truck screen, or global setting
- * trucktools_back_guard = 0 (can be sent as a remote shell command).
+ * Neither method can stop "clear all" on the recent apps screen: that removes Car Link's task
+ * without asking anyone.
+ *
+ * Switch: Settings, CarPlay helpers, or the global setting trucktools_back_guard (can be sent
+ * as a remote shell command).
  */
 final class BackGuard {
     private static final String TAG = "TruckTools.Back";
@@ -62,7 +73,12 @@ final class BackGuard {
     }
 
     static boolean wanted(Context c) {
-        return Settings.Global.getInt(c.getContentResolver(), SWITCH, 1) != 0;
+        return mode(c) != 0;
+    }
+
+    /** 0 off, 1 ask Android not to finish Car Link, 2 the focus window. */
+    static int mode(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), SWITCH, 1);
     }
 
     static void set(Context c, boolean on) {
@@ -87,15 +103,18 @@ final class BackGuard {
         @Override public void run() {
             try {
                 boolean need = needed();
+                int mode = mode(app);
+                if (mode == 1 && !BackVeto.usable()) mode = 2;   // plan B, or the unit refused
+                BackVeto.arm(app, need && mode == 1);
+                BackVeto.keep(app, mode == 1);
+                boolean window = need && mode == 2;
                 long now = android.os.SystemClock.elapsedRealtime();
-                if (!need) neededSince = 0;
+                if (!window) neededSince = 0;
                 else if (neededSince == 0) neededSince = now;
-                // Seen on the truck (17 Dec 2026): when the guard took the focus 20 ms after Car
-                // Link came to the front, Car Link's picture stayed black for seconds. At the
-                // first plug-in, where the picture was already running, taking the focus did no
-                // harm. So the guard now waits until Car Link has been in front for a while.
-                if (need && guard == null && now - neededSince >= delayMs()) show();
-                else if (!need && guard != null) hide("not needed now");
+                // Mode 2 only: wait until Car Link has been in front for a while, so its
+                // picture has started before the focus moves (see the class comment).
+                if (window && guard == null && now - neededSince >= delayMs()) show();
+                else if (!window && guard != null) hide("not needed now");
             } catch (Throwable t) {
                 Log.w(TAG, "guard check failed", t);
             }

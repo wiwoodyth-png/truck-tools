@@ -64,10 +64,10 @@ public class FakeToolkitService extends Service {
     }
 
     // ---- fake tuner (module 1), enough for the radio screen ----
-    int rFreq = 8750, rBand = 27, rArea = 3, rFmKeep = 8750, rAmKeep = 522;
+    int rFreq = 8750, rBand = 65536, rArea = 3, rFmKeep = 8750, rAmKeep = 522;
     int rStep() { return rFreq >= 6400 ? (rArea == 0 ? 20 : 5) : (rArea == 0 ? 10 : 9); }
     void rSet(int f) {
-        boolean fm = rBand < 30;
+        boolean fm = rBand >= 65536;
         int lo = fm ? (rArea == 0 ? 8750 : 8750) : (rArea == 0 ? 530 : 522), hi = fm ? (rArea == 0 ? 10790 : 10800) : (rArea == 0 ? 1710 : 1620);
         if (f > hi) f = lo; if (f < lo) f = hi;
         rFreq = f; if (fm) rFmKeep = f; else rAmKeep = f;
@@ -75,7 +75,7 @@ public class FakeToolkitService extends Service {
     }
     void radioCmd(int c, int[] ints) {
         int a = ints != null && ints.length > 0 ? ints[0] : 0;
-        if (c == 13 && ints != null && ints.length > 1) rSet(ints[1]);
+        if (c == 13 && ints != null && ints.length > 1 && ints[0] == 1) rSet(ints[1]);   // the relay path drops any other first value
         if (c == 3) rSet(rFreq + rStep());
         if (c == 4) rSet(rFreq - rStep());
         if (c == 5 || c == 6) {
@@ -83,8 +83,8 @@ public class FakeToolkitService extends Service {
             broadcast(1, 22, 1);
             h.postDelayed(new Runnable() { public void run() { rSet(rFreq + dir * rStep() * 12); broadcast(1, 22, 0); broadcast(1, 21, 1); } }, 1200);
         }
-        if (c == 11) { rBand = a; rSet(a < 30 ? rFmKeep : rAmKeep); broadcast(1, 0, rBand); }
-        if (c == 12) { rArea = a; broadcast(1, 2, rArea); rSet(rBand < 30 ? (a == 0 ? 8810 : 8750) : (a == 0 ? 530 : 522)); }
+        if (c == 11) { boolean toFm = a == -3 || a >= 65536 || (a == -1 && rBand < 65536); rBand = toFm ? 65536 : 0; rSet(toFm ? rFmKeep : rAmKeep); broadcast(1, 0, rBand); }
+        if (c == 12) { rArea = a; broadcast(1, 2, rArea); rSet(rBand >= 65536 ? (a == 0 ? 8810 : 8750) : (a == 0 ? 530 : 522)); }
     }
 
     void onCmd(int m, int c, int[] ints) {

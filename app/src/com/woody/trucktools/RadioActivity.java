@@ -20,8 +20,10 @@ import java.util.Locale;
  * codes read from the seller's radio app (16 Dec 2026, not yet run on the truck):
  *
  *   main module 0, cmd 0 [1]   make radio the sound source (cmd 0 [0] lets go of it)
- *   radio module 1, cmd 13 [3, f] tune; 3 / 4 step up / down; 5 / 6 seek up / down;
- *                   cmd 11 [band] 27 = FM1, 30 = AM1; cmd 12 [area] 0 = USA
+ *   radio module 1, 3 / 4 step up / down; 5 / 6 seek up / down;
+ *                   cmd 13 [1, f] (the value 1 matters: 3 is dropped on one of the unit's paths);
+ *                   cmd 11 [-3] go to FM, [-2] go to AM (bands report as 65536..65538 for
+ *                   FM1..3 and 0, 1 for AM1..2); cmd 12 [area] 0 = USA
  *   updates: 0 band, 1 frequency, 2 area, 21 stereo, 22 seek state, 26 station name
  *
  * Presets are kept by us (six per band), not in the seller's list, so nothing of the seller's is
@@ -32,9 +34,9 @@ public class RadioActivity extends Activity {
     static final int MAIN = 0, RADIO = 1;
     static final int C_APP_ID = 0, APP_RADIO = 1, APP_NONE = 0;
     static final int C_STEP_UP = 3, C_STEP_DOWN = 4, C_SEEK_UP = 5, C_SEEK_DOWN = 6;
-    static final int C_BAND = 11, C_AREA = 12, C_FREQ = 13, FREQ_DIRECT = 3;
+    static final int C_BAND = 11, C_AREA = 12, C_FREQ = 13, FREQ_DIRECT = 1;
     static final int U_BAND = 0, U_FREQ = 1, U_AREA = 2, U_STEREO = 21, U_SEEK = 22, U_NAME = 26;
-    static final int BAND_FM1 = 27, BAND_AM1 = 30, AREA_USA = 0;
+    static final int BAND_FM1 = 65536, BAND_AM1 = 0, GO_FM = -3, GO_AM = -2, AREA_USA = 0;
     static final String SELLER = "com.syu.radio";
     private static final int PRESETS = 6;
 
@@ -91,8 +93,8 @@ public class RadioActivity extends Activity {
         left.addView(sub);
         top.addView(left, Ui.weight(1));
         LinearLayout bands = Ui.column(this);
-        fmPill = pill("FM", 20, () -> band(BAND_FM1));
-        amPill = pill("AM", 20, () -> band(BAND_AM1));
+        fmPill = pill("FM", 20, () -> band(true));
+        amPill = pill("AM", 20, () -> band(false));
         bands.addView(fmPill, sized(120, 56, 0, 8));
         bands.addView(amPill, sized(120, 56, 0, 0));
         top.addView(bands);
@@ -200,7 +202,7 @@ public class RadioActivity extends Activity {
 
     private boolean fmNow() {
         if (freq > 0) return isFm(freq);
-        return band < BAND_AM1;
+        return band < 0 || band >= BAND_FM1;   // FM1..3 are 65536..65538, AM1..2 are 0 and 1
     }
 
     private void send(int code) {
@@ -212,16 +214,25 @@ public class RadioActivity extends Activity {
         toolkit.cmd(RADIO, code);
     }
 
-    private void band(int id) {
+    /**
+     * Goes to FM or AM. Sent only when the tuner is on the other kind: one of the unit's two
+     * radio paths treats every band command as "next band", whatever value comes with it.
+     */
+    private void band(boolean fm) {
         if (toolkit == null || !toolkit.isConnected()) return;
         toolkit.cmd(MAIN, C_APP_ID, APP_RADIO);
-        toolkit.cmd(RADIO, C_BAND, id);
+        if (band >= 0 && fm == fmNow()) return;
+        toolkit.cmd(RADIO, C_BAND, fm ? GO_FM : GO_AM);
     }
 
-    private void tune(int f) {
+    private void tune(final int f) {
         if (toolkit == null || !toolkit.isConnected()) return;
         toolkit.cmd(MAIN, C_APP_ID, APP_RADIO);
-        if (isFm(f) != fmNow()) toolkit.cmd(RADIO, C_BAND, isFm(f) ? BAND_FM1 : BAND_AM1);
+        if (isFm(f) != fmNow()) {
+            toolkit.cmd(RADIO, C_BAND, isFm(f) ? GO_FM : GO_AM);
+            big.postDelayed(() -> { if (toolkit != null) toolkit.cmd(RADIO, C_FREQ, FREQ_DIRECT, f); }, 500);
+            return;
+        }
         toolkit.cmd(RADIO, C_FREQ, FREQ_DIRECT, f);
     }
 

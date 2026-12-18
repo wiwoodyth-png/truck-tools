@@ -24,6 +24,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.SET_ACTIVITY_WATCHER" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
@@ -98,6 +99,14 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity="com.woody.trucktools.phone"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
+            android:name=".AnchorActivity"
+            android:taskAffinity="com.woody.trucktools.anchor"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:screenOrientation="sensorLandscape" />
 
         <activity
