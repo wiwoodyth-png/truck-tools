@@ -123,6 +123,132 @@
       "args": {
         "seconds": 4
       }
+    },
+    {
+      "id": "ae1-say",
+      "op": "say",
+      "args": {
+        "text": "Steering learn: HOLD the NEXT button now and keep holding until this screen says release."
+      }
+    },
+    {
+      "id": "ae2-det",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "seconds": 6
+      }
+    },
+    {
+      "id": "ae3-next",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          6
+        ],
+        "listen": [
+          1,
+          2,
+          4
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ae4-say",
+      "op": "say",
+      "args": {
+        "text": "Release NEXT. Now HOLD the PREVIOUS button and keep holding."
+      }
+    },
+    {
+      "id": "ae5-wait",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          1
+        ],
+        "listen": [
+          2,
+          3
+        ],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "ae6-prev",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 1,
+        "ints": [
+          5
+        ],
+        "listen": [
+          1,
+          2,
+          4
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ae7-save",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 4,
+        "ints": [],
+        "listen": [
+          1,
+          4
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "ae8-off",
+      "op": "toolkit",
+      "args": {
+        "module": 10,
+        "cmd": 2,
+        "ints": [
+          0
+        ],
+        "listen": [
+          1,
+          4
+        ],
+        "seconds": 2
+      }
+    },
+    {
+      "id": "ae9-say",
+      "op": "say",
+      "args": {
+        "text": "Release. Learn saved. Try Next and Previous with music playing."
+      }
+    },
+    {
+      "id": "ae10-table",
+      "op": "swc_table",
+      "args": {
+        "seconds": 4
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
