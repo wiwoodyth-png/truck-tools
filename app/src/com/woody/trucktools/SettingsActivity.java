@@ -90,6 +90,10 @@ public class SettingsActivity extends Activity {
         row("Engine reader (OBD2)", () -> ObdLog.status(this), this::chooseObd);
         row("Updates", () -> "Bubbie Truck " + BuildInfo.version(this),
                 () -> startActivity(new Intent(this, UpdatesActivity.class)));
+        row("Files", () -> "Unit storage and USB sticks: play, install an app file, delete",
+                () -> startActivity(new Intent(this, FilesActivity.class)));
+        row("Truck status", () -> "Memory, storage, Wi-Fi, CarPlay, versions and switches on one page",
+                () -> startActivity(new Intent(this, StatusActivity.class)));
         row("About this unit", this::aboutLine, this::showAbout);
         row("All seller settings", () -> has(SELLER) ? "The original settings app, for anything not here"
                         : "The seller's settings app is not on this unit: opens Android's settings",

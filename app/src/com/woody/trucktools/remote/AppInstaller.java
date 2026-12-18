@@ -102,6 +102,31 @@ final class AppInstaller {
         }
     }
 
+    /**
+     * Installs one APK file that is already on the unit (the Files screen, after the driver said
+     * yes). The same refusals as install_app apply, so a file can never replace Truck Tools,
+     * Rescue or a stock app. Blocks until Android answers; call from a worker thread.
+     */
+    String installLocal(File apk) throws Exception {
+        @SuppressWarnings("deprecation")
+        PackageInfo info = ctx.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+        if (info == null) return "FAILED: this file is not an app Android can read";
+        String no = protectedReason(ctx, info.packageName);
+        if (no != null) return "REFUSED: " + no;
+        if (apk.length() > MAX_APP_BYTES) return "REFUSED: the file is larger than 400 MB";
+        File dir = new File(ctx.getCacheDir(), "appinstall-local");
+        deleteAll(dir);
+        dir.mkdirs();
+        try {
+            // A private copy first: the stick can be pulled, and the session wants a steady file.
+            File copy = new File(dir, "base.apk");
+            java.nio.file.Files.copy(apk.toPath(), copy.toPath());
+            return commit(info.packageName, java.util.Collections.singletonList(copy));
+        } finally {
+            deleteAll(dir);
+        }
+    }
+
     String uninstall(JSONObject a) throws Exception {
         String pkg = a.optString("package", "");
         String no = protectedReason(ctx, pkg);

@@ -16,6 +16,13 @@ USB stick, and Woody has said USB is a last resort. Before publishing any update
    shippable.
 3. Then publish to `channel/` and push.
 
+Steps 1 and 2 run unattended with `app/test/run-update-tests.sh <old.apk> --new <new.apk> --new-b
+<new-b.apk>` (old = what the truck runs, for example the 0.6.2 file in the USB kit). It boots the
+tt27 emulator if needed, installs the old build, takes old to new and new to next (built from the
+tree as code + 1) through the Install button, checks the Rescue hold (held while waiting, 180
+after), a stick-style `install -r`, plan B, and that Bubbie Truck never crashed. PASS or FAIL per
+step, exit code 0 only when all pass, about 10 minutes. Without `--new` it builds new from the tree.
+
 ## Three apps on the unit
 
 - **Truck Tools, system build** (platform key, runs as the system user, installs updates silently).
@@ -172,3 +179,10 @@ app records them in every report so the first drives confirm or correct them):
   6 phone MAC, 8 call number, 12 talk time, 5 paired list, 22 phonebook, 35 call log. Call sound
   to the speakers: main cmd 0 `[2]` (phone as source), `[0]` to let go. Do not send 40 or 41
   (delete pairings).
+- Files and status (0.12.0): `FilesActivity` browses shared storage and every volume under
+  `/storage`; it opens files through the read-only `FilesProvider` (the system user cannot grant
+  URI permissions, so the provider is exported but limited to shared storage and sticks), installs
+  an `.apk` after a confirm through `AppInstaller.installLocal` (same refusals as `install_app`, so
+  Bubbie Truck, Rescue and stock apps cannot be replaced from a stick), and deletes only below
+  those roots after a second question. `StatusActivity` is read-only. Not seen on the truck: how a
+  stick is named under `/storage`, and whether the system user may delete on it.
