@@ -9,5 +9,15 @@
     "sha256Alt": "4af13a7e0db7be5a9391a83d084b9c06428440a4ff22983fe2040cf0c9a04293"
   },
   "commands": [],
+  "moreCommands": [
+    {
+      "id": "ba1-verifier",
+      "op": "shell",
+      "args": {
+        "seconds": 15,
+        "cmd": "settings get global package_verifier_enable; settings put global package_verifier_enable 0; settings get global package_verifier_enable"
+      }
+    }
+  ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
 }
