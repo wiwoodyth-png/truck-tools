@@ -366,6 +366,14 @@
         "seconds": 30,
         "cmd": "date; getprop sys.carlink.type; cat /data/data/com.syu.ms/shared_prefs/Steer.xml; logcat -d -t 30000 | grep -v ' Gps ' | grep -E 'Killing|remove task|Force stopping|HDL.*(linkStop|onDestroy|onBackPressed)|Steer   : cmdCode' | cut -c1-170 | tail -30"
       }
+    },
+    {
+      "id": "w4-steer",
+      "op": "shell",
+      "args": {
+        "seconds": 150,
+        "cmd": "for i in 1 2 3 4; do date; grep string /data/data/com.syu.ms/shared_prefs/Steer.xml; sleep 30; done; date; grep string /data/data/com.syu.ms/shared_prefs/Steer.xml; logcat -d -t 30000 | grep -v ' Gps ' | grep -E 'Steer   : cmdCode|MCU     : write steer|keycode|Killing|HDL.*(linkStop|onDestroy)' | cut -c1-140 | tail -30; getprop sys.carlink.type"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
