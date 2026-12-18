@@ -14,7 +14,10 @@ final class WhatsNew {
     private WhatsNew() {}
 
     private static final String TEXT =
-            "New in 0.13.0, from the evening in the truck\n"
+            "New in 0.14.0\n"
+            + "\u2022 Wheel wiring check (Settings, Steering wheel buttons): the six raw button inputs live, with the lights state and a plain verdict. For the day the dash is open.\n"
+            + "\u2022 The unit checks in once when the truck is switched off, so a parked truck reports over Wi-Fi without waiting for the next start.\n\n"
+            + "New in 0.13.0, from the evening in the truck\n"
             + "\u2022 Lip sync switch: one tap on the home screen (LS tile) and in the top swipe panel. Lip sync mode brings sound and picture closer together but has no equalizer. Tap again for the equalizer.\n"
             + "\u2022 The Radio tile opens the seller's radio again. Ours did not drive the tuner; it is being fixed and waits in Settings.\n"
             + "\u2022 Back on CarPlay is ON again, built a new way: Android itself is told not to close CarPlay's screen, so nothing sits in front of the picture any more (that is what made it black). Back should take you Home with CarPlay still connected. Not yet tried on the truck. If anything is odd: Settings, CarPlay helpers, Back keeps CarPlay alive, off. The Clear all button on the recent apps screen still ends CarPlay.\n"
