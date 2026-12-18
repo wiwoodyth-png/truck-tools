@@ -127,6 +127,14 @@
         "seconds": 40,
         "cmd": "getprop sys.carlink.type; logcat -d -t 6000 | grep -iE 'canbus|keycode|KeyEvent|steer|swc|onKey|BackGuard|linkStop|carlink.*(connect|disconnect|state)' | tail -150"
       }
+    },
+    {
+      "id": "w1-opensettings",
+      "op": "shell",
+      "args": {
+        "seconds": 20,
+        "cmd": "c=$(cmd package resolve-activity --brief com.syu.settings | tail -1); echo $c; am start -n $c; dumpsys package com.syu.settings | grep -iE 'Activity' | head -40"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
