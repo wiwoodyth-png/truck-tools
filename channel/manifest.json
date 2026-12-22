@@ -266,6 +266,32 @@
       "args": {
         "text": "Claude: put the button light setting back to how it was yesterday. Is the flashing gone?"
       }
+    },
+    {
+      "id": "cn1-volt",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 999999,
+        "ints": [
+          0
+        ],
+        "listen": [
+          114,
+          115,
+          146,
+          50
+        ],
+        "seconds": 25
+      }
+    },
+    {
+      "id": "cn2-state",
+      "op": "shell",
+      "args": {
+        "cmd": "date; cat /proc/loadavg; cat /sys/class/thermal/thermal_zone0/temp; cat /sys/class/backlight/sprd_backlight/brightness; cd /sys/class/leds; for d in red green blue; do echo $d=$(cat $d/brightness); done",
+        "seconds": 15
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
