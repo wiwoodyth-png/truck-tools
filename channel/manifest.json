@@ -96,6 +96,38 @@
       "args": {
         "text": "Button lights: switched everything on. Are the touch buttons lit now?"
       }
+    },
+    {
+      "id": "be1-led64",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 64,
+        "ints": [
+          6
+        ],
+        "listen": [
+          64,
+          123,
+          149
+        ],
+        "seconds": 3
+      }
+    },
+    {
+      "id": "be2-say",
+      "op": "say",
+      "args": {
+        "text": "Second try for the button lights (white). Lit now?"
+      }
+    },
+    {
+      "id": "be3-leds",
+      "op": "shell",
+      "args": {
+        "cmd": "cd /sys/class/leds; for d in *; do echo $d=$(cat $d/brightness); done; getprop | grep -i -E 'seven|zhseven|fyt.*(light|led)'; logcat -d -v time | grep -v ' Gps ' | grep -i -E 'led|seven|light' | tail -15 | cut -c1-200",
+        "seconds": 20
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
