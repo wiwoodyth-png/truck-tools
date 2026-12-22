@@ -410,6 +410,33 @@
         "cmd": "date; cat /sys/class/thermal/thermal_zone0/temp; logcat -d -v time | grep -E 'audio_hw_primary|audio_pga|APM_Audio|AudioService|PowerHintScene|E/AA|E/HDL|E/Mcu|LIGHTS|AudioFlinger|amp|mute|Mute' | grep -v -E ' Gps |AudioTrack' | tail -120 | cut -c1-150; echo ---; logcat -d -v time | grep DPUModule | cut -c7-14 | uniq -c | tail -60",
         "seconds": 30
       }
+    },
+    {
+      "id": "de1-now",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 999999,
+        "ints": [
+          0
+        ],
+        "listen": [
+          114,
+          115,
+          146,
+          50,
+          4
+        ],
+        "seconds": 20
+      }
+    },
+    {
+      "id": "de2-now",
+      "op": "shell",
+      "args": {
+        "cmd": "date; cat /sys/class/thermal/thermal_zone0/temp; cat /sys/class/thermal/cooling_device0/cur_state; cat /proc/loadavg; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do echo $(cat /sys/class/backlight/*/brightness 2>/dev/null | tr '\\n' ' ') $(cat /sys/class/backlight/*/actual_brightness 2>/dev/null | tr '\\n' ' '); sleep 0.2; done | uniq -c; logcat -d -v time | grep -E 'updateCode :  (114|115|146)|E/Mcu|LIGHTS|E/sound' | tail -60 | cut -c7-80",
+        "seconds": 30
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
