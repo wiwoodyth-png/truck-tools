@@ -128,6 +128,22 @@
       "args": {
         "text": "Claude: switched off the part that caused the flashing. Talk to text may pull CarPlay to the front again."
       }
+    },
+    {
+      "id": "ch1-live",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | grep -v -E ' Gps |SPRDAVC|chatty|ContextImpl' | tail -1500 > /sdcard/bubbie-live.txt; head -1 /sdcard/bubbie-live.txt | cut -c1-20; tail -1 /sdcard/bubbie-live.txt | cut -c1-20; cut -c20-46 /sdcard/bubbie-live.txt | cut -d'(' -f1 | sort | uniq -c | sort -rn | head -30",
+        "seconds": 40
+      }
+    },
+    {
+      "id": "ch2-live",
+      "op": "shell",
+      "args": {
+        "cmd": "grep -v -E 'CarplayService|AudioTrack|audio_hw|AudioFlinger: (BUFFER|write)' /sdcard/bubbie-live.txt | tail -130 | cut -c7-19,20-200",
+        "seconds": 30
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
