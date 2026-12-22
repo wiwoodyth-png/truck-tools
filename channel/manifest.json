@@ -152,6 +152,29 @@
         "cmd": "logcat -b events -d -v time | grep -E 'am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_low_memory|am_proc_bound' | tail -40 | cut -c7-19,33-170; echo ---; logcat -d -v time | grep -v -E ' Gps |LIBGPS|SPRDAVC|ENGPC|Keeper|memtrack|CarplayService' | grep -i -E 'Start proc|has died|Force stop|mute|amp|backlight|bright|lcd|blank|unblank|DPUModule|woody|TruckTools|radio|E/sound|E/main|Mcu' | tail -70 | cut -c7-19,20-190",
         "seconds": 40
       }
+    },
+    {
+      "id": "cj1-mem",
+      "op": "shell",
+      "args": {
+        "cmd": "P=$(pidof com.syu.carlink); echo pid $P; grep -E 'Threads|VmRSS|VmSize' /proc/$P/status; ls /proc/$P/fd | wc -l; dumpsys meminfo $P | grep -E 'Java Heap|Native Heap|Graphics|TOTAL|Views|Activities|Local Binders|Proxy Binders' | cut -c1-100; ps -o ETIME= -p $P 2>/dev/null; cat /proc/loadavg",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "cj2-say",
+      "op": "say",
+      "args": {
+        "text": "Claude: restarting CarPlay now to stop the flashing. It comes back by itself in about 20 seconds."
+      }
+    },
+    {
+      "id": "cj3-restart",
+      "op": "shell",
+      "args": {
+        "cmd": "sleep 3; am force-stop com.syu.carlink; sleep 3; am start -n com.syu.carlink/.MainActivity 2>&1 | tail -1; sleep 25; P=$(pidof com.syu.carlink); echo newpid $P; grep -E 'Threads|VmRSS' /proc/$P/status; getprop sys.carlink.type; logcat -d -v time | grep 'Clamp target GC' | tail -3 | cut -c1-80",
+        "seconds": 60
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
