@@ -313,3 +313,30 @@ app records them in every report so the first drives confirm or correct them):
   - The gate's "crash" check can trip on an Android start race during an install (stack only in
     `ActivityThread.handleBindApplication`); rerun from a clean emulator (uninstall plan B first).
   - `package_verifier_enable` is 0 since 21 Dec 8:34 AM (Woody's choice of 18 Dec).
+- Seen on the truck 22 Dec 2026 (0.16.1, live session 8:10 to 8:21 AM, engine off, no iPhone):
+  - Woody: the screen flashed about twice a second from 8:06 to 8:09 AM while driving, then once
+    every 2 s (very regular, with a light thud in the speakers) from 8:13 on, on our home screen
+    and on the seller's. UNSOLVED. Ruled out: activity fights (events log), any window or layer
+    coming and going (`dumpsys SurfaceFlinger --list` 40 times, identical), Car Link (restarted,
+    no change), stay-put (switched off, no change). So it is backlight or power, not the picture.
+  - Suspects in order: (1) my LED changes of 21 Dec 5:24 to 5:35 PM (`/sys/class/leds/{red,green,
+    blue}/brightness` 255 and seller LED color 7 saved), the only hardware-near change before it;
+    the undo (red 0, blue 0, green 255, color 2) is queued as `cm2-ledback`. (2) supply: main
+    update 114 read 114 and 118 with the engine off (132 on 21 Dec, probably volts x 10), so a
+    weak battery or poor power or ground. (3) the unit runs hot and busy: `cpu-thmzone` 65.6 C,
+    main update 146 (temperature) 64 to 70, load 4 to 5 for days. The seller's fan loop runs every
+    2 s (`j0/a4`: thresholds main update 145 = [85, 90], auto = update 144; it re-sends fan off
+    every pass), but it always did, so it alone explains nothing.
+  - Car Link (pid alive 5.5 days) sat at 113 of 128 MB Java heap with a blocking GC every 2.9 s
+    and 134 threads, with no phone connected: it leaks. `am force-stop com.syu.carlink` plus a
+    start brought it back to 98 MB RSS and 29 threads. Worth doing by ourselves at ignition on
+    when no session is up.
+  - `trucktools_carplay_stay` is 0 on the truck since 8:15 AM (my switch; default is still 1).
+    Car Link asks to come to the front on every CarPlay notify 108, also with us in front.
+  - After the phone is unplugged with the app freshly started, link state can stay "read as 5"
+    (no update 182 arrives): the 0.16.1 reading is only taken when an update comes. To fix.
+  - At 8:11:19 our app was force-stopped and restarted three times within 2 s (events log
+    `am_kill ... stop com.woody.trucktools`), then launcher74's PackageChangedReceiver ran: some
+    component or package change of ours at start kills the app. Find it.
+  - The unit's `top -b` prints nothing for the system user; use `ps -A -o %CPU,TIME,NAME`. The
+    events buffer (`logcat -b events`) keeps about 30 minutes and survives when main has rolled.
