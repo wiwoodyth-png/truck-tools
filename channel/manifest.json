@@ -402,6 +402,14 @@
         "cmd": "date; for z in /sys/class/thermal/thermal_zone*; do echo $z $(cat $z/type) temp=$(cat $z/temp) policy=$(cat $z/policy 2>/dev/null) mode=$(cat $z/mode 2>/dev/null); for t in $z/trip_point_*_temp; do echo \"  $(basename $t) $(cat $t) $(cat ${t%_temp}_type 2>/dev/null)\"; done; ls $z | grep cdev | tr '\\n' ' '; echo; done 2>/dev/null | head -40; for c in /sys/class/thermal/cooling_device*; do echo $c $(cat $c/type) cur=$(cat $c/cur_state) max=$(cat $c/max_state); done; cat /sys/devices/system/cpu/online; ls /sys/devices/system/cpu/cpuhotplug 2>/dev/null | tr '\\n' ' '; echo; dmesg | grep -c 'gonna unplug'; dmesg | grep 'gonna unplug' | head -1 | cut -c1-40; dmesg | grep 'gonna unplug' | tail -1 | cut -c1-40; dmesg | grep -i -E 'thermal|thm|throttl|cooling' | tail -15 | cut -c1-150",
         "seconds": 30
       }
+    },
+    {
+      "id": "dd1-beat",
+      "op": "shell",
+      "args": {
+        "cmd": "date; cat /sys/class/thermal/thermal_zone0/temp; logcat -d -v time | grep -E 'audio_hw_primary|audio_pga|APM_Audio|AudioService|PowerHintScene|E/AA|E/HDL|E/Mcu|LIGHTS|AudioFlinger|amp|mute|Mute' | grep -v -E ' Gps |AudioTrack' | tail -120 | cut -c1-150; echo ---; logcat -d -v time | grep DPUModule | cut -c7-14 | uniq -c | tail -60",
+        "seconds": 30
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
