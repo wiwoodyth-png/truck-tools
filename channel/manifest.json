@@ -17,6 +17,27 @@
         "seconds": 15,
         "cmd": "settings get global package_verifier_enable; settings put global package_verifier_enable 0; settings get global package_verifier_enable"
       }
+    },
+    {
+      "id": "bb1-state",
+      "op": "shell",
+      "args": {
+        "cmd": "for k in trucktools_wheel_reader trucktools_back_guard trucktools_carplay_stay package_verifier_enable trucktools_wheel_levels; do echo $k=$(settings get global $k); done; getprop sys.carlink.type; getprop persist.fyt.ASPEnable; uptime",
+        "seconds": 20
+      }
+    },
+    {
+      "id": "bb2-log",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | grep -v ' Gps ' | grep -E 'TruckTools' | tail -60",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "bb3-report",
+      "op": "report",
+      "args": {}
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
