@@ -14,6 +14,11 @@
       "id": "ea1-report",
       "op": "report",
       "args": {}
+    },
+    {
+      "id": "eb1-report",
+      "op": "report",
+      "args": {}
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
