@@ -347,10 +347,11 @@ app records them in every report so the first drives confirm or correct them):
     values, so the LED change was NOT the cause by itself (the LED rule stays). Measured during
     it: `/sys/class/backlight` value steady at 255, main update 114 = 135 to 136 (13.5 V), no
     sound or MCU event on that beat, Car Link healthy. The only pattern is heat: main update 146
-    read 64 to 70 in every flashing spell and 59 to 63 when clean (36 to 54 on 16 Dec);
+    read 64 to 70 in every flashing spell and 59 to 63 when clean (but 65 to 67 on 16 Dec with
+    CarPlay music on 0.2.0 and no flashing, so heat alone is not new);
     `thermal_zone0` trips passive at 70 C (cooling state stayed 0). Guess: a warm backlight or
     supply part. Load average 3 to 6 is NOT work: three seller kernel threads sit in D state
     (`check_sys_rever`, `FYT-TICK-THREAD`, `mbox-send-threa`); the CPU is nearly idle. The fan
     loop only acts from 85 C. The kernel hotplugs cores 2 and 3 about twice a second (normal or
-    not: unknown). Open: why the unit runs hotter than on 16 Dec; try `trucktools_wheel_reader` 0
-    while parked and watch update 146.
+    not: unknown). Open: what changed since the clean drive of 21 Dec; try `trucktools_wheel_reader`
+    0 while parked and watch update 146.
