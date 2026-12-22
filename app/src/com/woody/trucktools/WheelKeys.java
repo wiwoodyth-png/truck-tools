@@ -29,7 +29,7 @@ import android.util.Log;
  * Switch: global setting trucktools_wheel_reader (1 on, 0 off). Levels measured on the
  * truck; trucktools_wheel_levels may hold other ones as "up0,up2,up4;down...;next...;prev...".
  */
-final class WheelKeys {
+public final class WheelKeys {
     private static final String TAG = "TruckTools.Wheel";
     static final String SWITCH = "trucktools_wheel_reader";
     static final String LEVELS = "trucktools_wheel_levels";
@@ -178,7 +178,7 @@ final class WheelKeys {
     }
 
     /**
-     * Decides ten times a second from the latest values. It does not wait for a particular input
+     * Decides twenty times a second from the latest values. It does not wait for a particular input
      * to arrive, because the core service may pass on only values that changed, and a firmly
      * held button changes nothing.
      */
@@ -197,22 +197,25 @@ final class WheelKeys {
                         int now = classify(v[0], v[2], v[4], levels(app));
                         if (now == candidate) candidateCount++;
                         else { candidate = now; candidateCount = 1; }
-                        if (candidateCount >= 2) {              // the same answer twice, 0.2 s
-                            if (now != held) {
-                                held = now;
-                                heldSince = t;
-                                if (now != NONE) press(now, t);
-                            } else if ((now == UP || now == DOWN) && t - heldSince > 500
-                                    && t - heldSince < 8000 && t - lastSent >= 180) {
-                                press(now, t);                  // volume repeats while held
-                            }
+                        // A new press needs the same answer twice (0.1 s). Letting go, or a jump
+                        // to another button while one is held, needs it three times (0.15 s), so
+                        // a noisy reading in the middle of a hold is not a second press.
+                        int need = held == NONE ? 2 : 3;
+                        if (now != held && candidateCount >= need) {
+                            if (held != NONE) note("let go of " + NAMES[held] + " after " + (t - heldSince) + " ms");
+                            held = now;
+                            heldSince = t;
+                            if (now != NONE) press(now, t);
+                        } else if (now == held && (now == UP || now == DOWN) && t - heldSince > 600
+                                && t - heldSince < 8000 && t - lastSent >= 200) {
+                            press(now, t);                      // volume repeats while held
                         }
                     }
                 }
             } catch (Throwable e) {
                 Log.w(TAG, "wheel decision failed", e);
             }
-            if (tk != null) main.postDelayed(this, 100);
+            if (tk != null) main.postDelayed(this, TICK_MS);
             else deciding = false;
         }
     };
@@ -228,6 +231,29 @@ final class WheelKeys {
         } catch (Throwable e) {
             Log.w(TAG, "key not sent: " + e);
         }
-        if (t - heldSince < 50) Log.i(TAG, "wheel: " + NAMES[which] + "  inputs " + v[0] + "/" + v[2] + "/" + v[4]);
+        if (t - heldSince < 50) {
+            Log.i(TAG, "wheel: " + NAMES[which] + "  inputs " + v[0] + "/" + v[2] + "/" + v[4]);
+            note("press " + NAMES[which] + "  inputs " + v[0] + "/" + v[2] + "/" + v[4]);
+        }
+    }
+
+    private static final int TICK_MS = 50;
+    private static final java.util.ArrayDeque<String> events = new java.util.ArrayDeque<>();
+
+    private static void note(String what) {
+        String t = new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date());
+        synchronized (events) {
+            events.addLast(t + " " + what);
+            while (events.size() > 60) events.removeFirst();
+        }
+    }
+
+    /** The last presses and releases our reader saw, oldest first, for the report. */
+    public static String events() {
+        StringBuilder b = new StringBuilder();
+        synchronized (events) {
+            for (String e : events) b.append(e).append('\n');
+        }
+        return b.length() == 0 ? "(none since Bubbie Truck started)\n" : b.toString();
     }
 }

@@ -64,9 +64,11 @@ public final class Reporter {
                 + "device " + Build.MANUFACTURER + " " + Build.MODEL + " / " + Build.DEVICE + "\n"
                 + "build " + Build.DISPLAY + "\n"
                 + "last check " + config.lastStatus() + "\n"
+                + "load " + loadAvg() + "\n"
                 + com.woody.trucktools.UnitState.line() + "\n"
                 + "\ncarplay link changes:\n" + com.woody.trucktools.UnitState.linkHistory()
-                + "\nwheel codes heard (main update 133):\n" + com.woody.trucktools.WheelButtons.recent();
+                + "\nwheel codes heard (main update 133):\n" + com.woody.trucktools.WheelButtons.recent()
+                + "\nwheel buttons our reader pressed:\n" + com.woody.trucktools.WheelKeys.events();
     }
 
     /** Recent log lines from this app, crashes, and the stock FYT services. */
@@ -155,6 +157,15 @@ public final class Reporter {
             return r.code == 200 || r.code == 201 ? null : "upload answered " + r.code;
         } catch (Exception e) {
             return UpdateManager.describe(e);
+        }
+    }
+
+    /** The unit's load figures (1, 5 and 15 minutes): above 4 on this three-core chip is busy. */
+    private static String loadAvg() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/loadavg"))) {
+            return r.readLine();
+        } catch (Throwable t) {
+            return "not readable";
         }
     }
 }

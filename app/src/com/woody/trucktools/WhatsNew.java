@@ -14,7 +14,10 @@ final class WhatsNew {
     private WhatsNew() {}
 
     private static final String TEXT =
-            "New in 0.16.1\n"
+            "New in 0.17.0\n"
+            + "\u2022 Steering wheel buttons answer faster (about a tenth of a second sooner) and a shaky reading in the middle of a hold no longer counts as a second press. Holding a volume button steps a little more gently.\n"
+            + "\u2022 Reports now list each wheel button press our reader saw and how busy the unit is, so Claude can see lag without you testing.\n\n"
+            + "New in 0.16.1\n"
             + "\u2022 Fix: right after an update, Bubbie Truck could wrongly think CarPlay was down and reconnect it (about 13 seconds without CarPlay, seen on 21 Dec). It now asks the unit's own CarPlay flag first.\n\n"
             + "New in 0.16.0\n"
             + "\u2022 Microphone (in Settings): shows which microphone the unit listens to and lets you switch the external microphone and the sensitivity, one tap each. For callers who cannot hear you. Not yet tried on the truck.\n"
