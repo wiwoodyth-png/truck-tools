@@ -340,3 +340,7 @@ app records them in every report so the first drives confirm or correct them):
     component or package change of ours at start kills the app. Find it.
   - The unit's `top -b` prints nothing for the system user; use `ps -A -o %CPU,TIME,NAME`. The
     events buffer (`logcat -b events`) keeps about 30 minutes and survives when main has rolled.
+  - 8:22:45 AM: the LED undo ran (red 0, green 255, blue 0, seller color 2). Woody at 8:45 AM: not
+    flashing. Not proof (the unit was also switched off and on at 8:21), but the LED change is
+    the leading suspect. RULE: no write to `/sys/class/leds` and no seller LED color call
+    (`libsyu_jni` command 16) in any build or command without Woody's yes.
