@@ -38,6 +38,41 @@
       "id": "bb3-report",
       "op": "report",
       "args": {}
+    },
+    {
+      "id": "bc1-wheel",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | grep -E 'TruckTools.Wheel|cmdid =  133' | tail -40 | cut -c1-200; echo ---; logcat -d -v time | head -3 | cut -c1-40",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "bc2-lights",
+      "op": "shell",
+      "args": {
+        "cmd": "getprop | grep -i -E 'led|light|color|lamp|ill|bright' | cut -c1-160; echo ---; for n in global system secure; do settings list $n | grep -i -E 'led|light|color|lamp|bright' | cut -c1-160; done; echo ---; ls /sys/class/leds/ 2>&1; for f in /sys/class/leds/*/brightness; do echo $f $(cat $f 2>&1); done",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "bc3-pkgs",
+      "op": "shell",
+      "args": {
+        "cmd": "pm list packages | grep -i -E 'led|light|color|lamp|syu|fyt' | sort",
+        "seconds": 20
+      }
+    },
+    {
+      "id": "bc4-main",
+      "op": "module_dump",
+      "args": {
+        "modules": [
+          0
+        ],
+        "maxCode": 200,
+        "seconds": 6
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
