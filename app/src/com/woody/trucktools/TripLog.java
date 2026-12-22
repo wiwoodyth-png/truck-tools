@@ -120,6 +120,7 @@ final class TripLog {
         if (l.hasAccuracy() && l.getAccuracy() > MAX_ACCURACY_M) return;
         long now = System.currentTimeMillis();
         float mps = l.hasSpeed() ? l.getSpeed() : 0f;
+        FlashLog.speedMph = l.hasSpeed() ? mps * 2.23694f : -1f;
         if (!inTrip) {
             if (mps < START_MPS) { last = l; return; }
             begin(l, now);

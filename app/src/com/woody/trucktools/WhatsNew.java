@@ -14,7 +14,11 @@ final class WhatsNew {
     private WhatsNew() {}
 
     private static final String TEXT =
-            "New in 0.17.0\n"
+            "New in 0.18.0\n"
+            + "\u2022 For the screen flashing hunt: a new button at the bottom of the home screen, \"It's flashing\". Tap it once when the flashing starts and once when it stops. Bubbie Truck then sends Claude the voltage, temperature, speed and time since start around that moment. It only reads; it changes nothing on the unit.\n"
+            + "\u2022 Fix: after unplugging the iPhone, the CarPlay tile could keep saying connected for minutes.\n"
+            + "\u2022 Claude can switch this version to behave exactly like 0.16.0 for one comparison drive.\n\n"
+            + "New in 0.17.0\n"
             + "\u2022 Steering wheel buttons answer faster (about a tenth of a second sooner) and a shaky reading in the middle of a hold no longer counts as a second press. Holding a volume button steps a little more gently.\n"
             + "\u2022 Reports now list each wheel button press our reader saw and how busy the unit is, so Claude can see lag without you testing.\n\n"
             + "New in 0.16.1\n"

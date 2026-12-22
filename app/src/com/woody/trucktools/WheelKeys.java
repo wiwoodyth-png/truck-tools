@@ -184,6 +184,7 @@ public final class WheelKeys {
      */
     private static final Runnable decide = new Runnable() {
         @Override public void run() {
+            final boolean like0160 = FlashLog.compatNow;
             try {
                 if (tk != null && !paused) {
                     long t = SystemClock.elapsedRealtime();
@@ -201,7 +202,18 @@ public final class WheelKeys {
                         // to another button while one is held, needs it three times (0.15 s), so
                         // a noisy reading in the middle of a hold is not a second press.
                         int need = held == NONE ? 2 : 3;
-                        if (now != held && candidateCount >= need) {
+                        if (like0160) {                         // exactly the 0.16.0 decision
+                            if (candidateCount >= 2) {
+                                if (now != held) {
+                                    held = now;
+                                    heldSince = t;
+                                    if (now != NONE) press(now, t);
+                                } else if ((now == UP || now == DOWN) && t - heldSince > 500
+                                        && t - heldSince < 8000 && t - lastSent >= 180) {
+                                    press(now, t);
+                                }
+                            }
+                        } else if (now != held && candidateCount >= need) {
                             if (held != NONE) note("let go of " + NAMES[held] + " after " + (t - heldSince) + " ms");
                             held = now;
                             heldSince = t;
@@ -215,7 +227,7 @@ public final class WheelKeys {
             } catch (Throwable e) {
                 Log.w(TAG, "wheel decision failed", e);
             }
-            if (tk != null) main.postDelayed(this, TICK_MS);
+            if (tk != null) main.postDelayed(this, like0160 ? 100 : TICK_MS);
             else deciding = false;
         }
     };

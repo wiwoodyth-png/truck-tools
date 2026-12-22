@@ -68,7 +68,8 @@ public final class Reporter {
                 + com.woody.trucktools.UnitState.line() + "\n"
                 + "\ncarplay link changes:\n" + com.woody.trucktools.UnitState.linkHistory()
                 + "\nwheel codes heard (main update 133):\n" + com.woody.trucktools.WheelButtons.recent()
-                + "\nwheel buttons our reader pressed:\n" + com.woody.trucktools.WheelKeys.events();
+                + "\nwheel buttons our reader pressed:\n" + com.woody.trucktools.WheelKeys.events()
+                + "\nflash recorder, last 10 minutes:\n" + com.woody.trucktools.FlashLog.tail(120);
     }
 
     /** Recent log lines from this app, crashes, and the stock FYT services. */

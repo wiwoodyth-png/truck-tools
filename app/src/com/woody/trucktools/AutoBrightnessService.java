@@ -175,6 +175,7 @@ public class AutoBrightnessService extends Service {
      * in. The registrations live as long as the service; unbind() drops them.
      */
     private void watchUnit() {
+        FlashLog.start(this, toolkit);   // read-only recorder for the flashing hunt
         toolkit.register(Toolkit.MODULE_MAIN, Fyt.MAIN_U_CARLINK, new Toolkit.Listener() {
             @Override public void onUpdate(int m, int c, int[] ints) {
                 try { UnitState.onLink(AutoBrightnessService.this, ints); } catch (Throwable t) { Log.w(TAG, "link update failed", t); }
@@ -197,6 +198,7 @@ public class AutoBrightnessService extends Service {
                         if (first) return; // the starting value, not a change
                     }
                     Log.i(TAG, (code == Fyt.MAIN_U_ACC_ON ? "ignition " : "unit awake ") + (on ? "on" : "off"));
+                    if (code == Fyt.MAIN_U_ACC_ON) FlashLog.ignition(on);
                     if (!on) {
                         endManualHold("ignition off");
                         if (trips != null) trips.end("ignition off");

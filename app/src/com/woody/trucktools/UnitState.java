@@ -50,6 +50,24 @@ public final class UnitState {
     private static final ArrayDeque<String> history = new ArrayDeque<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static Runnable stuckCheck;
+    private static volatile boolean fromFlag;
+
+    /**
+     * A state that was read from the unit's flag (see onLink) gets no update when the phone is
+     * unplugged, so it stayed "connected" for minutes (truck, 22 Dec 2026). Called every few
+     * seconds: when the flag has dropped, the link is idle.
+     */
+    static void recheck() {
+        if (!fromFlag || linkState != LINK_UP || carlinkFlagUp()) return;
+        linkState = LINK_IDLE;
+        linkChangedAt = System.currentTimeMillis();
+        String t = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+        synchronized (history) {
+            history.addLast(t + " the unit's flag dropped (read as " + LINK_IDLE + ")");
+            while (history.size() > KEEP) history.removeFirst();
+        }
+        Log.i(TAG, "carplay link: flag dropped, read as idle");
+    }
 
     /** True, false, or null when the core service has not said yet. */
     public static Boolean carPlayUp() {
@@ -98,7 +116,9 @@ public final class UnitState {
         // State 0 is what the core service answers when we register while a session already runs
         // (seen on the truck 21 Dec 2026, right after an update: CarPlay was up, the watchdog read 0
         // as "down" and reconnected it). It says nothing, so ask the unit's own flag instead.
-        linkState = ints[1] != 0 ? ints[1] : (carlinkFlagUp() ? LINK_UP : -1);
+        boolean like0160 = FlashLog.compat(ctx);
+        fromFlag = ints[1] == 0 && !like0160;
+        linkState = ints[1] != 0 || like0160 ? ints[1] : (carlinkFlagUp() ? LINK_UP : -1);
         linkChangedAt = System.currentTimeMillis();
         String t = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
         synchronized (history) {

@@ -1,0 +1,5 @@
+[
+ {"id":"wt1-readeroff","op":"shell","args":{"cmd":"T=/sys/class/thermal/thermal_zone0/temp; s(){ echo $(date +%H:%M:%S) $1 cpu=$(cat $T) load=$(cut -d' ' -f1 /proc/loadavg); }; for i in 1 2 3; do s on; sleep 15; done; settings put global trucktools_wheel_reader 0; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do s off; sleep 15; done; settings put global trucktools_wheel_reader 1; s back-on; settings get global trucktools_wheel_reader","seconds":300}},
+ {"id":"wt2-after","op":"shell","args":{"cmd":"settings put global trucktools_wheel_reader 1; T=/sys/class/thermal/thermal_zone0/temp; for i in 1 2 3 4 5 6 7 8; do echo $(date +%H:%M:%S) on cpu=$(cat $T); sleep 15; done; settings get global trucktools_wheel_reader","seconds":150}},
+ {"id":"wt3-unit","op":"toolkit","args":{"module":0,"cmd":999999,"ints":[0],"listen":[146,114],"seconds":10}}
+]

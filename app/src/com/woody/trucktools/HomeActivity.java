@@ -252,6 +252,14 @@ public class HomeActivity extends Activity {
         dock.addView(small("Settings", () -> startActivity(new Intent(this, SettingsActivity.class))));
         dock.addView(small("Bubbie Truck", () -> startActivity(new Intent(this, MainActivity.class))));
         dock.addView(small("Edit tiles", () -> editMenu(null)));
+        final TextView[] flash = new TextView[1];
+        flash[0] = (TextView) small(FlashLog.marked() ? "Flashing stopped" : "It's flashing", () -> {
+            boolean now = FlashLog.mark(this);
+            flash[0].setText(now ? "Flashing stopped" : "It's flashing");
+            android.widget.Toast.makeText(this, now ? "Marked. Tap again when it stops." : "Marked as stopped.",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
+        dock.addView(flash[0]);
         View gap = new View(this);
         dock.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
         dock.addView(small("Original home screen", () -> HomeSetup.openOriginal(this)));
