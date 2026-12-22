@@ -175,6 +175,22 @@
         "cmd": "sleep 3; am force-stop com.syu.carlink; sleep 3; am start -n com.syu.carlink/.MainActivity 2>&1 | tail -1; sleep 25; P=$(pidof com.syu.carlink); echo newpid $P; grep -E 'Threads|VmRSS' /proc/$P/status; getprop sys.carlink.type; logcat -d -v time | grep 'Clamp target GC' | tail -3 | cut -c1-80",
         "seconds": 60
       }
+    },
+    {
+      "id": "ck1-toast",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | grep -E 'V/Toast|NotificationService.*Toast|enqueueToast|E/video|E/AA |DebugKeepScreenOn|D/Clock|GalReceiver|E/main|E/Mcu' | tail -40 | cut -c7-200",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "ck2-layers",
+      "op": "shell",
+      "args": {
+        "cmd": "i=0; while [ $i -lt 40 ]; do dumpsys SurfaceFlinger --list | tr '\\n' '|' ; echo; i=$((i+1)); done | sort | uniq -c | sort -rn | cut -c1-900 | head -8",
+        "seconds": 60
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
