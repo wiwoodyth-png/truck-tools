@@ -54,6 +54,22 @@
         "cmd": "grep -E 'ContextImpl|chatty' /sdcard/bubbie-flash2.txt | cut -c1-19,34-52,110-330 | head -90",
         "seconds": 30
       }
+    },
+    {
+      "id": "cd1-events",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -b events -d -v time | head -1 | cut -c1-40; logcat -b events -d -v time | grep -E '^12-22 08:0[5-9]' | grep -E 'am_|wm_' > /sdcard/bubbie-ev.txt; wc -l /sdcard/bubbie-ev.txt; cut -c20-50 /sdcard/bubbie-ev.txt | cut -d'(' -f1 | sort | uniq -c | sort -rn | head -20; grep -E '^12-22 08:0(5:5|6:[01])' /sdcard/bubbie-ev.txt | cut -c1-200 | head -80",
+        "seconds": 60
+      }
+    },
+    {
+      "id": "cd2-home",
+      "op": "shell",
+      "args": {
+        "cmd": "cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN | tail -1; dumpsys activity activities | grep -E 'mFocusedActivity|Hist #|Stack #' | cut -c1-150 | head -20; settings get global trucktools_back_guard; getprop persist.lsec.launcher; getprop ro.fyt.launcher",
+        "seconds": 30
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
