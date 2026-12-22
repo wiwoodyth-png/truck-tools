@@ -355,3 +355,12 @@ app records them in every report so the first drives confirm or correct them):
     loop only acts from 85 C. The kernel hotplugs cores 2 and 3 about twice a second (normal or
     not: unknown). Open: what changed since the clean drive of 21 Dec; try `trucktools_wheel_reader`
     0 while parked and watch update 146.
+- 0.18.0 (code 35, 22 Dec 2026, for the flashing hunt): `FlashLog` (read only; off: global
+  `trucktools_flash_log` 0) notes every 5 s (1 s while marked) supply volts (main update 114),
+  unit temperature (146), processor temperature, GPS speed, seconds since ignition on, backlight
+  value and link state; the home screen's "It's flashing" button marks start and stop and queues
+  `flash-<stamp>.txt` 30 s later; every report carries the last 10 minutes. Global
+  `trucktools_like_0160` 1 makes the wheel reader and the CarPlay link reading behave exactly
+  like 0.16.0 (comparison drive; the false reconnect after an app restart comes back with it).
+  `UnitState.recheck` drops a "connected" that was read from `sys.carlink.type` once the flag
+  falls. Not built on purpose: the Car Link restart at ignition on (would muddy the comparison).
