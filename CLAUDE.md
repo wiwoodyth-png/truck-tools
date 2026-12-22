@@ -335,12 +335,22 @@ app records them in every report so the first drives confirm or correct them):
     Car Link asks to come to the front on every CarPlay notify 108, also with us in front.
   - After the phone is unplugged with the app freshly started, link state can stay "read as 5"
     (no update 182 arrives): the 0.16.1 reading is only taken when an update comes. To fix.
-  - At 8:11:19 our app was force-stopped and restarted three times within 2 s (events log
-    `am_kill ... stop com.woody.trucktools`), then launcher74's PackageChangedReceiver ran: some
-    component or package change of ours at start kills the app. Find it.
+  - At 8:11:19 our app was force-stopped three times within 2 s (events log `am_kill ... stop
+    com.woody.trucktools`): most likely Woody's recents Clear all (three tasks of ours).
   - The unit's `top -b` prints nothing for the system user; use `ps -A -o %CPU,TIME,NAME`. The
     events buffer (`logcat -b events`) keeps about 30 minutes and survives when main has rolled.
   - 8:22:45 AM: the LED undo ran (red 0, green 255, blue 0, seller color 2). Woody at 8:45 AM: not
     flashing. Not proof (the unit was also switched off and on at 8:21), but the LED change is
     the leading suspect. RULE: no write to `/sys/class/leds` and no seller LED color call
     (`libsyu_jni` command 16) in any build or command without Woody's yes.
+  - 9:20 AM (0.17.0, driving, CarPlay up): flashing again, every 3 s, with the LEDs on their old
+    values, so the LED change was NOT the cause by itself (the LED rule stays). Measured during
+    it: `/sys/class/backlight` value steady at 255, main update 114 = 135 to 136 (13.5 V), no
+    sound or MCU event on that beat, Car Link healthy. The only pattern is heat: main update 146
+    read 64 to 70 in every flashing spell and 59 to 63 when clean (36 to 54 on 16 Dec);
+    `thermal_zone0` trips passive at 70 C (cooling state stayed 0). Guess: a warm backlight or
+    supply part. Load average 3 to 6 is NOT work: three seller kernel threads sit in D state
+    (`check_sys_rever`, `FYT-TICK-THREAD`, `mbox-send-threa`); the CPU is nearly idle. The fan
+    loop only acts from 85 C. The kernel hotplugs cores 2 and 3 about twice a second (normal or
+    not: unknown). Open: why the unit runs hotter than on 16 Dec; try `trucktools_wheel_reader` 0
+    while parked and watch update 146.
