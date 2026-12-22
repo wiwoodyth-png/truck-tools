@@ -151,6 +151,21 @@
       "args": {
         "text": "Third try: button lights set to stay on. Touch the screen once. Lit now?"
       }
+    },
+    {
+      "id": "bh1-onoff",
+      "op": "shell",
+      "args": {
+        "cmd": "cd /sys/class/leds; for d in red green blue; do echo before $d on_off=$(cat $d/on_off 2>&1) hi=$(cat $d/high_time 2>&1) lo=$(cat $d/low_time 2>&1) r=$(cat $d/rising_time 2>&1); ls -l $d/on_off | cut -c1-28; echo 255 > $d/brightness; echo 1 > $d/on_off 2>&1; echo after $d on_off=$(cat $d/on_off 2>&1) b=$(cat $d/brightness); done",
+        "seconds": 20
+      }
+    },
+    {
+      "id": "bh2-say",
+      "op": "say",
+      "args": {
+        "text": "Fourth try for the button lights. Lit now?"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
