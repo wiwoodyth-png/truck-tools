@@ -313,6 +313,39 @@
         "cmd": "getprop sys.carlink.type; cat /proc/loadavg; head -1 /proc/stat; sleep 20; head -1 /proc/stat; cat /proc/loadavg; ps -A -o S,NAME | grep -c '^R'; ps -A -T -o S,PCPU,TIME,NAME,CMD 2>/dev/null | grep -E '^(R|D) ' | sort -k2 -rn | head -25 | cut -c1-110; cat /proc/pressure/cpu 2>/dev/null; grep -E 'procs_running|procs_blocked' /proc/stat; cat /proc/meminfo | grep -E 'MemAvailable|SwapFree|SwapTotal|Dirty|Writeback:'",
         "seconds": 60
       }
+    },
+    {
+      "id": "da1-volt",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 999999,
+        "ints": [
+          0
+        ],
+        "listen": [
+          114,
+          115,
+          146,
+          4,
+          50,
+          182
+        ],
+        "seconds": 20
+      }
+    },
+    {
+      "id": "da2-report",
+      "op": "report",
+      "args": {}
+    },
+    {
+      "id": "da3-state",
+      "op": "shell",
+      "args": {
+        "cmd": "date; cat /proc/loadavg; cat /sys/class/thermal/thermal_zone0/temp; cat /sys/class/backlight/sprd_backlight/brightness; cd /sys/class/leds; for d in red green blue; do echo $d=$(cat $d/brightness); done; getprop sys.carlink.type; logcat -d -v time | grep -E 'TruckTools' | grep -v -E 'Checking|Up to date|sun ' | tail -25 | cut -c7-170",
+        "seconds": 20
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
