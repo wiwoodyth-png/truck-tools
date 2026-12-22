@@ -222,6 +222,50 @@
         ],
         "seconds": 20
       }
+    },
+    {
+      "id": "cm1-before",
+      "op": "shell",
+      "args": {
+        "cmd": "date; cat /proc/loadavg; cat /sys/class/thermal/thermal_zone0/temp; cd /sys/class/leds; for d in red green blue; do echo $d=$(cat $d/brightness); done; ps -A -o %CPU,TIME,NAME | sort -rn | head -14; echo ---; ps -A -o TIME,NAME | sort -rn | head -12",
+        "seconds": 40
+      }
+    },
+    {
+      "id": "cm2-ledback",
+      "op": "shell",
+      "args": {
+        "cmd": "cd /sys/class/leds; echo 0 > red/brightness; echo 0 > blue/brightness; echo 255 > green/brightness; for d in red green blue; do echo $d=$(cat $d/brightness); done; CLASSPATH=/sdcard/bubbie-led.dex app_process /system/bin com.syu.jni.SyuJniNative 2 1 2>&1 | tail -4 | cut -c1-120",
+        "seconds": 40
+      }
+    },
+    {
+      "id": "cm3-volt",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 999999,
+        "ints": [
+          0
+        ],
+        "listen": [
+          114,
+          115,
+          146,
+          144,
+          145,
+          4,
+          50
+        ],
+        "seconds": 10
+      }
+    },
+    {
+      "id": "cm4-say",
+      "op": "say",
+      "args": {
+        "text": "Claude: put the button light setting back to how it was yesterday. Is the flashing gone?"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
