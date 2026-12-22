@@ -73,6 +73,29 @@
         "maxCode": 200,
         "seconds": 6
       }
+    },
+    {
+      "id": "bd1-ledinfo",
+      "op": "shell",
+      "args": {
+        "cmd": "cd /sys/class/leds; for d in *; do echo $d max=$(cat $d/max_brightness 2>&1) trig=$(cat $d/trigger 2>&1 | cut -c1-80) $(ls -l $d/brightness | cut -c1-30); done",
+        "seconds": 15
+      }
+    },
+    {
+      "id": "bd2-ledon",
+      "op": "shell",
+      "args": {
+        "cmd": "cd /sys/class/leds; for d in red green blue red_bl green_bl blue_bl wled wled_bl; do echo 255 > $d/brightness 2>&1; echo $d=$(cat $d/brightness); done",
+        "seconds": 15
+      }
+    },
+    {
+      "id": "bd3-say",
+      "op": "say",
+      "args": {
+        "text": "Button lights: switched everything on. Are the touch buttons lit now?"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
