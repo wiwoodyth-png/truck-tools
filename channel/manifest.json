@@ -166,6 +166,14 @@
       "args": {
         "text": "Fourth try for the button lights. Lit now?"
       }
+    },
+    {
+      "id": "bi1-lib",
+      "op": "shell",
+      "args": {
+        "cmd": "ls -l /system/lib/ | grep -i -E 'syu|fyt|jni' | cut -c1-120; ls /system/lib/hw | grep -i light; getprop | grep -i -E 'customer|fyt.id|ro.fyt' | cut -c1-120 | head -30; settings put system button_light_off_timeout 1500; settings get system button_light_off_timeout",
+        "seconds": 20
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
