@@ -14,7 +14,9 @@ final class WhatsNew {
     private WhatsNew() {}
 
     private static final String TEXT =
-            "New in 0.16.0\n"
+            "New in 0.16.1\n"
+            + "\u2022 Fix: right after an update, Bubbie Truck could wrongly think CarPlay was down and reconnect it (about 13 seconds without CarPlay, seen on 21 Dec). It now asks the unit's own CarPlay flag first.\n\n"
+            + "New in 0.16.0\n"
             + "\u2022 Microphone (in Settings): shows which microphone the unit listens to and lets you switch the external microphone and the sensitivity, one tap each. For callers who cannot hear you. Not yet tried on the truck.\n"
             + "\u2022 The home screen shows how long a Remote session has left, and the unit reports why a session ended.\n"
             + "\u2022 Your first three top swipes send Claude a list of what is on screen, to find the seller's gray panel. Nothing to do.\n\n"

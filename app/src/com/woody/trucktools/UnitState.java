@@ -79,22 +79,36 @@ public final class UnitState {
         }
     }
 
+    /** The seller's own flag: sys.carlink.type is 1 while a CarPlay session is connected. */
+    private static boolean carlinkFlagUp() {
+        try {
+            Object v = Class.forName("android.os.SystemProperties")
+                    .getMethod("get", String.class, String.class).invoke(null, "sys.carlink.type", "0");
+            return "1".equals(v);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Called on the main thread for every main update 182. */
     static void onLink(final Context ctx, int[] ints) {
         if (ints == null || ints.length < 2) return;
         if (ints[0] == linkMode && ints[1] == linkState) return;
         linkMode = ints[0];
-        linkState = ints[1];
+        // State 0 is what the core service answers when we register while a session already runs
+        // (seen on the truck 21 Dec 2026, right after an update: CarPlay was up, the watchdog read 0
+        // as "down" and reconnected it). It says nothing, so ask the unit's own flag instead.
+        linkState = ints[1] != 0 ? ints[1] : (carlinkFlagUp() ? LINK_UP : -1);
         linkChangedAt = System.currentTimeMillis();
         String t = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
         synchronized (history) {
-            history.addLast(t + " mode=" + linkMode + " state=" + linkState);
+            history.addLast(t + " mode=" + linkMode + " state=" + ints[1] + (ints[1] == 0 ? " (read as " + linkState + ")" : ""));
             while (history.size() > KEEP) history.removeFirst();
         }
         Log.i(TAG, "carplay link mode=" + linkMode + " state=" + linkState);
         if (stuckCheck != null) main.removeCallbacks(stuckCheck);
         stuckCheck = null;
-        if (linkState == LINK_UP || linkState == LINK_IDLE) return;
+        if (linkState == LINK_UP || linkState == LINK_IDLE || linkState < 0) return;
         // Part way (linking or handshake). If it is still part way in 30 seconds, record it.
         final Context app = ctx.getApplicationContext();
         final int at = linkState;
