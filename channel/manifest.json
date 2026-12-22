@@ -136,6 +136,21 @@
         "cmd": "cd /sys/class/leds; p=; i=0; while [ $i -lt 150 ]; do s=\"$(cat red/brightness) $(cat green/brightness) $(cat blue/brightness) $(cat red_bl/brightness) $(cat green_bl/brightness) $(cat blue_bl/brightness) $(cat wled/brightness) $(cat wled_bl/brightness) $(cat /sys/class/backlight/*/brightness 2>/dev/null)\"; if [ \"$s\" != \"$p\" ]; then echo $(date +%T) $s; p=\"$s\"; fi; i=$((i+1)); sleep 1; done; echo; getprop | grep -i -E 'seven|light|led'; logcat -d -v time | grep -v ' Gps ' | grep -i -E 'seven|led_color|set_led|ToolsJni|lantern|cmdid =  (64|123|149|10|136)\\b' | tail -30 | cut -c1-220",
         "seconds": 200
       }
+    },
+    {
+      "id": "bg1-btn",
+      "op": "shell",
+      "args": {
+        "cmd": "settings get system button_light_off_timeout; settings put system button_light_off_timeout -1; settings get system button_light_off_timeout; dumpsys power | grep -i -E 'button|keyboard' | cut -c1-160; ls /sys/class/leds/*/ | head -30; ls /sys/class/backlight/",
+        "seconds": 20
+      }
+    },
+    {
+      "id": "bg2-say",
+      "op": "say",
+      "args": {
+        "text": "Third try: button lights set to stay on. Touch the screen once. Lit now?"
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
