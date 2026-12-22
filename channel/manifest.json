@@ -1,12 +1,12 @@
 {
   "app": {
-    "versionCode": 31,
-    "versionName": "0.16.1",
-    "apk": "apk/trucktools-31.apk",
-    "sha256": "906d85023550ff0d507b8bc49084a255c5f6fbf8e58fd144e91ea8a7755c05d4",
-    "notes": "Fix: after an update Bubbie Truck could wrongly think CarPlay was down and reconnect it. It now checks the unit's own CarPlay flag first.",
-    "apkAlt": "apk/trucktools-31-b.apk",
-    "sha256Alt": "fd68200f7b560f38f879357e09b1107b070edf750f6cebc762fc0140375e5d95"
+    "versionCode": 33,
+    "versionName": "0.17.0",
+    "apk": "apk/trucktools-33.apk",
+    "sha256": "66752e684efb1650e1387899b434f76a608bc4cf44ae140985ca56119e96f574",
+    "notes": "Steering wheel buttons answer faster and steadier. Also holds the 0.16.1 fix for the false CarPlay reconnect after an update.",
+    "apkAlt": "apk/trucktools-33-b.apk",
+    "sha256Alt": "4b2f4067a1b28bce0f29193ffd81ec483213856a2f0fff1be08db19af25a4f33"
   },
   "commands": [],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
