@@ -346,6 +346,54 @@
         "cmd": "date; cat /proc/loadavg; cat /sys/class/thermal/thermal_zone0/temp; cat /sys/class/backlight/sprd_backlight/brightness; cd /sys/class/leds; for d in red green blue; do echo $d=$(cat $d/brightness); done; getprop sys.carlink.type; logcat -d -v time | grep -E 'TruckTools' | grep -v -E 'Checking|Up to date|sun ' | tail -25 | cut -c7-170",
         "seconds": 20
       }
+    },
+    {
+      "id": "db1-quick",
+      "op": "shell",
+      "args": {
+        "cmd": "date; cat /proc/loadavg; cat /sys/class/thermal/thermal_zone0/temp; P=$(pidof com.syu.carlink); echo carlink $P; grep -E 'Threads|VmRSS' /proc/$P/status; logcat -d -v time | grep -E 'Clamp target GC|concurrent copying GC|blocking GC' | tail -12 | cut -c7-190; echo --- bl; i=0; while [ $i -lt 60 ]; do echo -n \"$(cat /sys/class/backlight/sprd_backlight/brightness) \"; i=$((i+1)); sleep 0.1; done; echo",
+        "seconds": 40
+      }
+    },
+    {
+      "id": "db2-volt",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 999999,
+        "ints": [
+          0
+        ],
+        "listen": [
+          114,
+          115,
+          146,
+          10,
+          11,
+          4,
+          182,
+          103,
+          43,
+          50
+        ],
+        "seconds": 20
+      }
+    },
+    {
+      "id": "db3-kernel",
+      "op": "shell",
+      "args": {
+        "cmd": "dmesg 2>&1 | tail -60 | cut -c1-170",
+        "seconds": 20
+      }
+    },
+    {
+      "id": "db4-log",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | grep -v -E ' Gps |LIBGPS|SPRDAVC|chatty|ContextImpl|ENGPC|Keeper|memtrack|CarplayService|AudioTrack|PowerHAL|BroadcastQueue|gralloc' | tail -900 > /sdcard/bubbie-live2.txt; head -1 /sdcard/bubbie-live2.txt | cut -c1-20; cut -c20-46 /sdcard/bubbie-live2.txt | cut -d'(' -f1 | sort | uniq -c | sort -rn | head -25; grep -E 'LIGHTS|DPUModule|backlight|E/main|E/Mcu|E/sound|mute|Mute|amp|TruckTools|E/video|HDL' /sdcard/bubbie-live2.txt | tail -70 | cut -c7-180",
+        "seconds": 40
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
