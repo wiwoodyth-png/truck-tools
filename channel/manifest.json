@@ -113,6 +113,21 @@
         "cmd": "dumpsys notification | grep -E 'NotificationRecord|postTime|when=' | grep -i -A1 woody | head -12 | cut -c1-200; logcat -b events -d -v time | grep -E '^12-22 08:0[6-9]' | grep -E 'sysui|notification|volume|screen|power|brightness' | cut -c1-19,33-180 | head -50",
         "seconds": 30
       }
+    },
+    {
+      "id": "cg1-stayoff",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | grep -E 'ActivityManager: START.*carlink|Car Link wanted|HDL.*(108|startActivity|moveTaskToFront)' | grep -E '^12-22 08:1[3-5]' | cut -c1-19,33-170 | tail -40; settings put global trucktools_carplay_stay 0; settings get global trucktools_carplay_stay",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "cg2-say",
+      "op": "say",
+      "args": {
+        "text": "Claude: switched off the part that caused the flashing. Talk to text may pull CarPlay to the front again."
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
