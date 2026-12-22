@@ -296,3 +296,20 @@ app records them in every report so the first drives confirm or correct them):
   top swipes queue `topswipe-*.txt` (window list one second later) and every Remote session
   queues `session-end-*.txt` with the reason. `WheelKeys` decides on a 100 ms timer from the
   latest values and lets go when no input arrived for 2.5 s.
+- Seen on the truck 21 Dec 2026 (0.16.0, after a day's drive and a live session):
+  - `WheelKeys` works: all four wheel buttons with the lights on and off (Woody; "a little laggy").
+  - Right after an update the core service answers main update 182 with `[0, 0]` although CarPlay
+    is up; the watchdog read that as down and reconnected (13 s without CarPlay). From 0.16.1 state
+    0 is read through `sys.carlink.type` (1 = connected, seen on the truck), else as unknown.
+  - Touch button lights (left edge) stay dark at night. Not the cause: `/sys/class/leds/{red,green,
+    blue}/brightness` (system-writable, no visible effect; `on_off`, `wled`, `*_bl` are root only),
+    `button_light_off_timeout`, main cmd 64, and the seller's own color call
+    (`libsyu_jni.so` command 16 `[color, save]`, 17 reads it; colors 0 off, 1 blue, 2 green, 4 red,
+    7 white; runs from a shell with `CLASSPATH=<dex> app_process /system/bin com.syu.jni.SyuJniNative`,
+    test dex left at `/sdcard/bubbie-led.dex`; color is now 7, was 2). Seller (WhatsApp): the lights
+    come on by themselves with the headlights. Main update 4 (headlights) read 0 and main update
+    29 read 1 (probably "Backlight control" = time, not small light). Likely the ILL wire.
+  - Main update 64 is a 34-entry table on this unit; do not send main cmd 64.
+  - The gate's "crash" check can trip on an Android start race during an install (stack only in
+    `ActivityThread.handleBindApplication`); rerun from a clean emulator (uninstall plan B first).
+  - `package_verifier_enable` is 0 since 21 Dec 8:34 AM (Woody's choice of 18 Dec).
