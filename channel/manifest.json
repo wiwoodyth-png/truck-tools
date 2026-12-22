@@ -9,5 +9,28 @@
     "sha256Alt": "4b2f4067a1b28bce0f29193ffd81ec483213856a2f0fff1be08db19af25a4f33"
   },
   "commands": [],
+  "moreCommands": [
+    {
+      "id": "ca1-flash",
+      "op": "shell",
+      "args": {
+        "cmd": "logcat -d -v time | head -2 | cut -c1-30; logcat -d -v time | grep -v ' Gps ' | grep -E '^12-22 08:0[5-9]' | grep -E 'TruckTools|START u0|HDL|Displayed|FATAL|ANR|am_crash|WindowManager.*(focus|Adding)|topChanged|newPackage' | cut -c1-210 > /sdcard/bubbie-flash.txt; wc -l /sdcard/bubbie-flash.txt; grep -c 'kept where it is' /sdcard/bubbie-flash.txt; grep -c 'START u0' /sdcard/bubbie-flash.txt; head -120 /sdcard/bubbie-flash.txt",
+        "seconds": 60
+      }
+    },
+    {
+      "id": "ca2-flash2",
+      "op": "shell",
+      "args": {
+        "cmd": "sed -n 121,400p /sdcard/bubbie-flash.txt | cut -c1-200 | grep -E 'TruckTools|START|HDL' | tail -150",
+        "seconds": 30
+      }
+    },
+    {
+      "id": "ca3-report",
+      "op": "report",
+      "args": {}
+    }
+  ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
 }
