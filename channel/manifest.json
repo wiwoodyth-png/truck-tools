@@ -191,6 +191,37 @@
         "cmd": "i=0; while [ $i -lt 40 ]; do dumpsys SurfaceFlinger --list | tr '\\n' '|' ; echo; i=$((i+1)); done | sort | uniq -c | sort -rn | cut -c1-900 | head -8",
         "seconds": 60
       }
+    },
+    {
+      "id": "cl1-top",
+      "op": "shell",
+      "args": {
+        "cmd": "cat /proc/loadavg; top -b -n 1 -m 12 2>/dev/null | head -22 | cut -c1-120 || top -n 1 | head -20; for z in /sys/class/thermal/thermal_zone*; do echo $(cat $z/type) $(cat $z/temp); done 2>/dev/null | head; logcat -d -v time | grep -E 'E/AA |updateCode :  (146|114|147|148) |[Ff]an' | grep -v LIBGPS | tail -25 | cut -c7-150",
+        "seconds": 40
+      }
+    },
+    {
+      "id": "cl2-fan",
+      "op": "toolkit",
+      "args": {
+        "module": 0,
+        "cmd": 999999,
+        "ints": [
+          0
+        ],
+        "listen": [
+          146,
+          114,
+          115,
+          116,
+          147,
+          148,
+          4,
+          10,
+          11
+        ],
+        "seconds": 20
+      }
     }
   ],
   "token": "jy1wEetG+x9X//KU705i2Fwu1B9oXs4LSU5vacvrMiEkxQyP1p/V2tKZ9x/Vk5bt3UpQgWVY4LEvaKZCWroyt/FKGTGd7xdd76qKjebC9y0vs+6On+PzPiuO411iB5KACOEb0oOCv13oG7am4vQooLNDVR7pwJHjIw=="
